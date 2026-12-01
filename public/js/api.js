@@ -712,6 +712,7 @@ async function enviarProveedor(evt) {
             fotoLines: newlineFotos,
             fotos: group.fotos,
             fotoArray: group.fotos,
+            fotosArray: group.fotos,
             todasLasFotos: newlineFotos,
             observacion: obsJoined
         };
