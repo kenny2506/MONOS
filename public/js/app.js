@@ -523,6 +523,83 @@ function selectCatalogProduct(id, productName) {
     renderModalItems();
 }
 
+const BASE_PAISES = ['Colombia', 'Estados Unidos', 'España', 'México', 'Chile', 'Ecuador', 'Perú', 'Otro (Internacional)'];
+const BASE_CIUDADES = [
+    'Bogotá D.C. - Bogotá', 'Antioquia - Medellín', 'Valle del Cauca - Cali', 'Atlántico - Barranquilla',
+    'Santander - Bucaramanga', 'Bolívar - Cartagena', 'Risaralda - Pereira', 'Quindío - Armenia',
+    'Caldas - Manizales', 'Norte de Santander - Cúcuta', 'Tolima - Ibagué', 'Meta - Villavicencio',
+    'Huila - Neiva', 'Cesar - Valledupar', 'Magdalena - Santa Marta', 'Nariño - Pasto',
+    'Boyacá - Tunja', 'Córdoba - Montería', 'Cauca - Popayán', 'Sucre - Sincelejo',
+    'Cundinamarca - Chía', 'Cundinamarca - Soacha', 'Cundinamarca - Zipaquirá',
+    'Antioquia - Rionegro', 'Antioquia - Envigado', 'Antioquia - Bello',
+    'Valle del Cauca - Palmira', 'Valle del Cauca - Tuluá', 'Boyacá - Duitama',
+    'Boyacá - Sogamoso', 'Casanare - Yopal'
+];
+
+function getFieldOptions(field) {
+    const ventas = Array.isArray(dbVentas) ? dbVentas : [];
+    const seen = new Map();
+    if (field === 'cliente') {
+        for (const v of ventas) {
+            const name = (v.cliente || '').trim();
+            if (!name) continue;
+            const key = name.toLowerCase();
+            if (!seen.has(key)) seen.set(key, { value: name, meta: [v.telefono, v.ciudad].filter(Boolean).join(' • ') });
+        }
+        return Array.from(seen.values()).sort((a, b) => a.value.localeCompare(b.value));
+    }
+    const base = field === 'pais' ? BASE_PAISES : BASE_CIUDADES;
+    base.forEach(val => seen.set(val.toLowerCase(), { value: val, meta: '' }));
+    for (const v of ventas) {
+        const val = (v[field] || '').trim();
+        if (val && !seen.has(val.toLowerCase())) seen.set(val.toLowerCase(), { value: val, meta: '' });
+    }
+    return Array.from(seen.values());
+}
+
+function openFieldDropdown(field) {
+    const dd = document.getElementById(`${field}Dropdown`);
+    const input = document.getElementById(field);
+    if (!dd || !input) return;
+    const q = input.value.trim().toLowerCase();
+    const matches = getFieldOptions(field).filter(o => !q || o.value.toLowerCase().includes(q)).slice(0, 12);
+    dd.innerHTML = matches.length
+        ? matches.map(o => `
+            <button type="button" onmousedown="selectFieldOption('${field}', '${escapeAttr(o.value)}')" class="sm-catalog-row">
+                <span style="font-size:12px; font-weight:700; color:var(--sm-text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeAttr(o.value)}</span>
+                ${o.meta ? `<span style="font-size:11px; color:var(--sm-text-muted); flex-shrink:0;">${escapeAttr(o.meta)}</span>` : ''}
+            </button>`).join('')
+        : `<div style="padding:10px 14px; font-size:11px; color:var(--sm-text-muted);">Nuevo valor: <strong style="color:var(--sm-text);">"${escapeAttr(input.value)}"</strong></div>`;
+    dd.style.display = 'block';
+}
+
+function toggleFieldDropdown(field, event) {
+    if (event) event.preventDefault();
+    const dd = document.getElementById(`${field}Dropdown`);
+    if (!dd) return;
+    if (dd.style.display === 'none' || !dd.style.display) {
+        openFieldDropdown(field);
+        document.getElementById(field)?.focus();
+    } else {
+        dd.style.display = 'none';
+    }
+}
+
+function closeFieldDropdownDelayed(field) {
+    setTimeout(() => {
+        const dd = document.getElementById(`${field}Dropdown`);
+        if (dd) dd.style.display = 'none';
+    }, 180);
+}
+
+function selectFieldOption(field, value) {
+    const input = document.getElementById(field);
+    const dd = document.getElementById(`${field}Dropdown`);
+    if (input) input.value = value;
+    if (dd) dd.style.display = 'none';
+    if (field === 'pais' || field === 'ciudad') evaluateShippingTariff(true);
+}
+
 function openFileDialog(id) {
     activePasteItemId = id;
     document.getElementById(`fileInput-${id}`)?.click();
@@ -1487,12 +1564,13 @@ function refrescar() {
             <td data-label="Cliente"><strong>${v.cliente}</strong> <small>(${v.cedula || 'S/N'})</small><br><small>${formatPhoneWhatsApp(v.telefono, v.cliente)} - ${v.email ? `<a href="javascript:void(0)" onclick="openEmailModal('${v.email.replace(/'/g, "\\'")}', '${(v.cliente || '').replace(/'/g, "\\'")}', '${v.id}')" style="color:var(--primary); font-weight:700; text-decoration:underline; cursor:pointer;" title="Enviar correo a cliente"><i data-lucide="mail" style="width:12px; height:12px; display:inline; vertical-align:middle; margin-right:2px;"></i>${v.email}</a>` : '-'}</small><br><small>${v.plataforma || '-'} • ${v.ciudad}, ${v.pais || '-'}</small><br><small style="color:var(--text-muted); font-style:italic; display:inline-flex; align-items:center; gap:3px;"><i data-lucide="map-pin" class="lucide-sm"></i> ${v.direccion || 'Sin dirección'}</small><br><small style="color:var(--primary); font-weight:800; display:inline-flex; align-items:center; gap:3px;"><i data-lucide="package" class="lucide-sm"></i> Envío: ${v.envio || 'Por defecto'}</small>${v.guia ? `<br><div style="display:inline-flex; align-items:center; gap:4px; margin-top:3px;"><button type="button" onclick="ejecutarRastreo('${escapeAttr(v.guia)}', '${escapeAttr(v.transportadora || (v.extra_data && v.extra_data.transportadora) || '')}', '${escapeAttr(v.cliente || '')}', '${escapeAttr(v.telefono || '')}', '${escapeAttr(v.producto || '')}', '${v.id}')" class="guia-tracking-pill" title="${(v.transportadora || (v.extra_data && v.extra_data.transportadora)) ? 'Rastrear directo en ' + getCarrierName(v.transportadora || v.extra_data.transportadora) : 'Rastrear paquete en 1 clic'}"><i data-lucide="truck" class="lucide-sm"></i> Guía: <strong>${v.guia}</strong> ${(v.transportadora || (v.extra_data && v.extra_data.transportadora)) ? `<span class="guia-carrier-tag">${getCarrierTag(v.transportadora || v.extra_data.transportadora)} ↗</span>` : `<span style="font-size:10px; opacity:0.85; margin-left:3px;">(Rastrear ↗)</span>`}</button><button type="button" onclick="abrirModalRastreo('${escapeAttr(v.guia)}', '${escapeAttr(v.cliente || '')}', '${escapeAttr(v.telefono || '')}', '${escapeAttr(v.producto || '')}', '${escapeAttr(v.transportadora || (v.extra_data && v.extra_data.transportadora) || '')}', '${v.id}'); event.stopPropagation();" class="guia-more-btn" title="Opciones de rastreo y WhatsApp"><i data-lucide="more-horizontal" style="width:13px; height:13px;"></i></button></div>` : ''}</td>
             <td data-label="Utilidad" style="color:var(--success); font-weight:700;">$${(v.valor - v.costo).toLocaleString()}</td>
             <td data-label="Estado">
-                <select class="status-select st-${v.estado}" onchange="cambiarEstado('${v.id}', this.value)">
-                    <option value="pendiente" ${v.estado === 'pendiente' ? 'selected' : ''}>Pendiente</option>
-                    <option value="enviado" ${v.estado === 'enviado' ? 'selected' : ''}>Enviado</option>
-                    <option value="entregado" ${v.estado === 'entregado' ? 'selected' : ''}>Entregado</option>
-                    <option value="cambio" ${v.estado === 'cambio' ? 'selected' : ''}>Cambio</option>
-                </select>
+                ${(() => { const st = (!v.estado || v.estado === 'Sin enviar') ? 'pendiente' : v.estado.toLowerCase(); return `
+                <select class="status-select st-${st}" onchange="cambiarEstado('${v.id}', this.value)">
+                    <option value="pendiente" ${st === 'pendiente' ? 'selected' : ''}>Pendiente</option>
+                    <option value="enviado" ${st === 'enviado' ? 'selected' : ''}>Enviado</option>
+                    <option value="entregado" ${st === 'entregado' ? 'selected' : ''}>Entregado</option>
+                    <option value="cambio" ${st === 'cambio' ? 'selected' : ''}>Cambio</option>
+                </select>`; })()}
             </td>
             <td data-label="Acciones">
                 <div style="display:flex; gap:5px;">

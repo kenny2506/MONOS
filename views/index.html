@@ -1134,7 +1134,7 @@
                                     </div>
                                 </div>
 
-                                <div>
+                                <div style="position:relative;">
                                     <label class="sm-label">Nombre del Cliente <span class="req">*</span></label>
                                     <div class="sm-input-wrap">
                                         <span class="sm-input-icon">
@@ -1144,10 +1144,15 @@
                                                     d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                                             </svg>
                                         </span>
-                                        <input type="text" id="cliente" required list="listaClientes"
-                                            placeholder="Nombre y apellido..." class="sm-input has-icon">
-                                        <datalist id="listaClientes"></datalist>
+                                        <input type="text" id="cliente" required autocomplete="off"
+                                            onfocus="openFieldDropdown('cliente')" oninput="openFieldDropdown('cliente')"
+                                            onblur="closeFieldDropdownDelayed('cliente')"
+                                            placeholder="Nombre y apellido..." class="sm-input has-icon" style="padding-right:32px;">
+                                        <button type="button" onmousedown="toggleFieldDropdown('cliente', event)" tabindex="-1" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--sm-text-muted); cursor:pointer;">
+                                            <svg style="width:14px; height:14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                                        </button>
                                     </div>
+                                    <div id="clienteDropdown" class="sm-catalog-dropdown" style="display:none;"></div>
                                 </div>
                             </div>
 
@@ -1187,24 +1192,18 @@
 
                             <!-- Fila 3: País + Ciudad con Tarifa Inteligente -->
                             <div style="display:grid; grid-template-columns: 1fr 2fr; gap:12px;">
-                                <div>
+                                <div style="position:relative;">
                                     <label class="sm-label">País <span class="req">*</span></label>
                                     <div class="sm-input-wrap">
-                                        <input type="text" id="pais" required list="listaPaises" value="Colombia" onchange="evaluateShippingTariff(true)" oninput="evaluateShippingTariff(true)" placeholder="País..." class="sm-input">
-                                        <datalist id="listaPaises">
-                                            <option value="Colombia">
-                                            <option value="Estados Unidos">
-                                            <option value="España">
-                                            <option value="México">
-                                            <option value="Chile">
-                                            <option value="Ecuador">
-                                            <option value="Perú">
-                                            <option value="Otro (Internacional)">
-                                        </datalist>
+                                        <input type="text" id="pais" required autocomplete="off" value="Colombia" onfocus="openFieldDropdown('pais')" oninput="openFieldDropdown('pais'); evaluateShippingTariff(true)" onchange="evaluateShippingTariff(true)" onblur="closeFieldDropdownDelayed('pais')" placeholder="País..." class="sm-input" style="padding-right:32px;">
+                                        <button type="button" onmousedown="toggleFieldDropdown('pais', event)" tabindex="-1" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--sm-text-muted); cursor:pointer;">
+                                            <svg style="width:14px; height:14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                                        </button>
                                     </div>
+                                    <div id="paisDropdown" class="sm-catalog-dropdown" style="display:none;"></div>
                                 </div>
 
-                                <div>
+                                <div style="position:relative;">
                                     <div
                                         style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
                                         <label class="sm-label" style="margin:0;">Ciudad / Departamento <span
@@ -1221,44 +1220,15 @@
                                                     d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5" />
                                             </svg>
                                         </span>
-                                        <input type="text" id="ciudad" required list="colombiaLocations"
-                                            value="Bogotá D.C. - Bogotá" oninput="evaluateShippingTariff(true)"
-                                            placeholder="Departamento - Ciudad..." class="sm-input has-icon">
-                                        <datalist id="colombiaLocations">
-                                            <option value="Bogotá D.C. - Bogotá">
-                                            <option value="Antioquia - Medellín">
-                                            <option value="Valle del Cauca - Cali">
-                                            <option value="Atlántico - Barranquilla">
-                                            <option value="Santander - Bucaramanga">
-                                            <option value="Bolívar - Cartagena">
-                                            <option value="Risaralda - Pereira">
-                                            <option value="Quindío - Armenia">
-                                            <option value="Caldas - Manizales">
-                                            <option value="Norte de Santander - Cúcuta">
-                                            <option value="Tolima - Ibagué">
-                                            <option value="Meta - Villavicencio">
-                                            <option value="Huila - Neiva">
-                                            <option value="Cesar - Valledupar">
-                                            <option value="Magdalena - Santa Marta">
-                                            <option value="Nariño - Pasto">
-                                            <option value="Boyacá - Tunja">
-                                            <option value="Córdoba - Montería">
-                                            <option value="Cauca - Popayán">
-                                            <option value="Sucre - Sincelejo">
-                                            <option value="Cundinamarca - Chía">
-                                            <option value="Cundinamarca - Soacha">
-                                            <option value="Cundinamarca - Zipaquirá">
-                                            <option value="Antioquia - Rionegro">
-                                            <option value="Antioquia - Envigado">
-                                            <option value="Antioquia - Bello">
-                                            <option value="Valle del Cauca - Palmira">
-                                            <option value="Valle del Cauca - Tuluá">
-                                            <option value="Boyacá - Duitama">
-                                            <option value="Boyacá - Sogamoso">
-                                            <option value="Casanare - Yopal">
-                                        </datalist>
-                                        <datalist id="listaCiudades"></datalist>
+                                        <input type="text" id="ciudad" required autocomplete="off"
+                                            value="Bogotá D.C. - Bogotá" onfocus="openFieldDropdown('ciudad')" oninput="openFieldDropdown('ciudad'); evaluateShippingTariff(true)"
+                                            onblur="closeFieldDropdownDelayed('ciudad')"
+                                            placeholder="Departamento - Ciudad..." class="sm-input has-icon" style="padding-right:32px;">
+                                        <button type="button" onmousedown="toggleFieldDropdown('ciudad', event)" tabindex="-1" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--sm-text-muted); cursor:pointer;">
+                                            <svg style="width:14px; height:14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                                        </button>
                                     </div>
+                                    <div id="ciudadDropdown" class="sm-catalog-dropdown" style="display:none;"></div>
                                 </div>
                             </div>
 
