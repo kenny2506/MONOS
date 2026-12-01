@@ -1519,7 +1519,8 @@ function refrescar() {
         return new Date(b.fecha) - new Date(a.fecha) || b.id - a.id;
     });
     const filtrados = sorted.filter(v => {
-        const fullSearchString = `${v.producto || ''} ${v.cliente || ''} ${v.ciudad || ''} ${v.estado || ''} ${v.cedula || ''} ${v.email || ''} ${v.telefono || ''} ${v.pais || ''} ${v.plataforma || ''} ${v.direccion || ''} ${v.talla || ''} ${v.guia || ''} ${v.observacion || ''}`;
+        const estadoBusq = (!v.estado || v.estado === 'Sin enviar') ? 'pendiente' : v.estado;
+        const fullSearchString = `${v.producto || ''} ${v.cliente || ''} ${v.ciudad || ''} ${estadoBusq} ${v.cedula || ''} ${v.email || ''} ${v.telefono || ''} ${v.pais || ''} ${v.plataforma || ''} ${v.direccion || ''} ${v.talla || ''} ${v.guia || ''} ${v.observacion || ''}`;
         return normalizar(fullSearchString).includes(normalizar(q));
     });
 
@@ -1686,23 +1687,36 @@ function refrescar() {
 
     if (topPEl) topPEl.innerText = getTopKey(counts.p);
 
-    // Calcular Ganancia del Mes Actual en dbVentas
+    // Calcular Ganancia del Mes Actual y Total en tiempo real según filtro activo
     const hoyMes = new Date();
     const curMes = hoyMes.getMonth();
     const curAno = hoyMes.getFullYear();
+    const profitSource = q ? filtrados : dbVentas;
     let gananciaMesActual = 0;
+    let gananciaTotalFiltrada = 0;
 
-    dbVentas.forEach(v => {
+    profitSource.forEach(v => {
+        const util = (parseFloat(v.valor) || 0) - (parseFloat(v.costo) || 0);
+        gananciaTotalFiltrada += util;
         if (!v.fecha) return;
         const fV = new Date(v.fecha + "T00:00:00");
         if (!isNaN(fV.getTime()) && fV.getMonth() === curMes && fV.getFullYear() === curAno) {
-            gananciaMesActual += ((parseFloat(v.valor) || 0) - (parseFloat(v.costo) || 0));
+            gananciaMesActual += util;
         }
     });
 
     if (topTEl) {
         topTEl.innerText = formatCOP(gananciaMesActual);
         topTEl.style.color = gananciaMesActual >= 0 ? '#10b981' : '#fb7185';
+    }
+    const topTSubEl = document.getElementById('topTSub');
+    if (topTSubEl) {
+        if (q) {
+            const totalColor = gananciaTotalFiltrada >= 0 ? '#10b981' : '#fb7185';
+            topTSubEl.innerHTML = `Mes • Total: <strong style="color:${totalColor};">${formatCOP(gananciaTotalFiltrada)}</strong>`;
+        } else {
+            topTSubEl.textContent = 'Mes actual';
+        }
     }
 
     if (topCEl) topCEl.innerText = getTopKey(counts.c);
