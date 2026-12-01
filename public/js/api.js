@@ -661,6 +661,7 @@ async function enviarProveedor(evt) {
                     ciudad: v.ciudad || 'N/A',
                     envio: v.envio || 'Pago',
                     guia: v.guia || '',
+                    plataforma: v.plataforma || '',
                     prendas: [],
                     fotos: [],
                     observaciones: []
@@ -689,11 +690,12 @@ async function enviarProveedor(evt) {
             ? 'Envio Contraentrega'
             : 'Envio Pago';
 
-        const commaFotos = group.fotos.join(', ');
         const newlineFotos = group.fotos.join('\n');
         const obsJoined = group.observaciones.join(" / ");
+        const platNorm = (group.plataforma || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const esPaginaWeb = platNorm.includes('pagina web');
 
-        itemsPayload.push({
+        const payloadItem = {
             prendaTalla: group.prendas.join("\n+ "),
             nombre: group.cliente,
             telefono: group.telefono,
@@ -701,20 +703,22 @@ async function enviarProveedor(evt) {
             ciudad: group.ciudad,
             envio: envioFormatted,
             guia: group.guia,
-            foto: commaFotos || group.fotos[0] || '',
-            imagen: commaFotos || group.fotos[0] || '',
-            imagenUrl: commaFotos || group.fotos[0] || '',
+            plataforma: esPaginaWeb ? 'Pagina Web' : (group.plataforma || ''),
+            canal: esPaginaWeb ? 'Pagina Web' : (group.plataforma || ''),
+            esPaginaWeb: esPaginaWeb,
+            foto: group.fotos[0] || '',
+            imagen: group.fotos[0] || '',
+            imagenUrl: group.fotos[0] || '',
             fotoLines: newlineFotos,
             fotos: group.fotos,
             fotoArray: group.fotos,
             todasLasFotos: newlineFotos,
-            foto1: group.fotos[0] || '',
-            foto2: group.fotos[1] || '',
-            foto3: group.fotos[2] || '',
-            foto4: group.fotos[3] || '',
-            foto5: group.fotos[4] || '',
             observacion: obsJoined
-        });
+        };
+        for (let i = 0; i < Math.max(5, group.fotos.length); i++) {
+            payloadItem[`foto${i + 1}`] = group.fotos[i] || '';
+        }
+        itemsPayload.push(payloadItem);
     });
 
     try {
