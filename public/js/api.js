@@ -617,7 +617,7 @@ async function generarGuiaExcel() {
     showToast('¡Guía Excel generada y descargada! 📊');
 }
 
-async function mergePhotosVertical(fotos) {
+async function mergePhotosHorizontal(fotos) {
     if (!Array.isArray(fotos) || fotos.length <= 1) return fotos && fotos[0] ? fotos[0] : '';
 
     const loadImg = (src) => new Promise((resolve) => {
@@ -632,23 +632,23 @@ async function mergePhotosVertical(fotos) {
     if (loaded.length === 0) return fotos[0] || '';
     if (loaded.length === 1) return loaded[0].src || fotos[0] || '';
 
-    const targetW = 220;
+    const targetH = 140;
     const gap = 4;
-    const heights = loaded.map(img => Math.min(220, Math.max(60, Math.round((img.height / (img.width || 1)) * targetW))));
-    const totalH = heights.reduce((acc, h) => acc + h, 0) + gap * (loaded.length - 1);
+    const widths = loaded.map(img => Math.min(180, Math.max(60, Math.round((img.width / (img.height || 1)) * targetH))));
+    const totalW = widths.reduce((acc, w) => acc + w, 0) + gap * (loaded.length - 1);
 
     const canvas = document.createElement('canvas');
-    canvas.width = targetW;
-    canvas.height = totalH;
+    canvas.width = totalW;
+    canvas.height = targetH;
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, targetW, totalH);
+    ctx.fillRect(0, 0, totalW, targetH);
 
-    let y = 0;
+    let x = 0;
     loaded.forEach((img, idx) => {
-        const h = heights[idx];
-        ctx.drawImage(img, 0, y, targetW, h);
-        y += h + gap;
+        const w = widths[idx];
+        ctx.drawImage(img, x, 0, w, targetH);
+        x += w + gap;
     });
 
     try {
@@ -734,7 +734,7 @@ async function enviarProveedor(evt) {
             : 'Envio Pago';
 
         const singleOrMergedFoto = group.fotos.length > 1
-            ? await mergePhotosVertical(group.fotos)
+            ? await mergePhotosHorizontal(group.fotos)
             : (group.fotos[0] || '');
         const finalFotos = singleOrMergedFoto ? [singleOrMergedFoto] : [];
         const newlineFotos = finalFotos.join('\n');
