@@ -617,6 +617,49 @@ async function generarGuiaExcel() {
     showToast('¡Guía Excel generada y descargada! 📊');
 }
 
+async function mergePhotosVertical(fotos) {
+    if (!Array.isArray(fotos) || fotos.length <= 1) return fotos && fotos[0] ? fotos[0] : '';
+
+    const loadImg = (src) => new Promise((resolve) => {
+        const img = new Image();
+        if (!src.startsWith('data:')) img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+    });
+
+    const loaded = (await Promise.all(fotos.map(loadImg))).filter(Boolean);
+    if (loaded.length === 0) return fotos[0] || '';
+    if (loaded.length === 1) return loaded[0].src || fotos[0] || '';
+
+    const targetW = 220;
+    const gap = 4;
+    const heights = loaded.map(img => Math.min(220, Math.max(60, Math.round((img.height / (img.width || 1)) * targetW))));
+    const totalH = heights.reduce((acc, h) => acc + h, 0) + gap * (loaded.length - 1);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = totalH;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, targetW, totalH);
+
+    let y = 0;
+    loaded.forEach((img, idx) => {
+        const h = heights[idx];
+        ctx.drawImage(img, 0, y, targetW, h);
+        y += h + gap;
+    });
+
+    try {
+        for (const quality of [0.72, 0.55, 0.42]) {
+            const out = canvas.toDataURL('image/jpeg', quality);
+            if (out.length <= 48000 || quality === 0.42) return out;
+        }
+    } catch (e) { }
+    return fotos[0] || '';
+}
+
 async function enviarProveedor(evt) {
     const checks = document.querySelectorAll('.proveedor-checkbox:checked');
     if (checks.length === 0) return showToast('Selecciona al menos una prenda');
@@ -684,13 +727,17 @@ async function enviarProveedor(evt) {
         }
     });
 
-    Object.values(clientGroups).forEach(group => {
+    for (const group of Object.values(clientGroups)) {
         let rawEnvio = (group.envio || 'Pago').toString().trim().toLowerCase();
         let envioFormatted = rawEnvio.includes('contra') || rawEnvio.includes('entrega')
             ? 'Envio Contraentrega'
             : 'Envio Pago';
 
-        const newlineFotos = group.fotos.join('\n');
+        const singleOrMergedFoto = group.fotos.length > 1
+            ? await mergePhotosVertical(group.fotos)
+            : (group.fotos[0] || '');
+        const finalFotos = singleOrMergedFoto ? [singleOrMergedFoto] : [];
+        const newlineFotos = finalFotos.join('\n');
         const obsJoined = group.observaciones.join(" / ");
         const platNorm = (group.plataforma || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
         const esPaginaWeb = platNorm.includes('pagina web');
@@ -706,21 +753,21 @@ async function enviarProveedor(evt) {
             plataforma: esPaginaWeb ? 'Pagina Web' : (group.plataforma || ''),
             canal: esPaginaWeb ? 'Pagina Web' : (group.plataforma || ''),
             esPaginaWeb: esPaginaWeb,
-            foto: group.fotos[0] || '',
-            imagen: group.fotos[0] || '',
-            imagenUrl: group.fotos[0] || '',
+            foto: singleOrMergedFoto,
+            imagen: singleOrMergedFoto,
+            imagenUrl: singleOrMergedFoto,
             fotoLines: newlineFotos,
-            fotos: group.fotos,
-            fotoArray: group.fotos,
-            fotosArray: group.fotos,
+            fotos: finalFotos,
+            fotoArray: finalFotos,
+            fotosArray: finalFotos,
             todasLasFotos: newlineFotos,
             observacion: obsJoined
         };
-        for (let i = 0; i < Math.max(5, group.fotos.length); i++) {
-            payloadItem[`foto${i + 1}`] = group.fotos[i] || '';
+        for (let i = 0; i < Math.max(5, finalFotos.length); i++) {
+            payloadItem[`foto${i + 1}`] = finalFotos[i] || '';
         }
         itemsPayload.push(payloadItem);
-    });
+    }
 
     try {
         showToast('Enviando a Google Sheets...');
