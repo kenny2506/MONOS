@@ -169,7 +169,7 @@ function parseTiendanubeOrderToVentas(order, targetStore = 'monos') {
             talla: talla,
             pais: pais,
             ciudad: ciudad,
-            plataforma: 'Tiendanube',
+            plataforma: 'Página Web',
             cliente: cliente,
             cedula: cedula,
             telefono: telefono,
