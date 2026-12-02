@@ -316,6 +316,7 @@ async function syncStoreConfigToPG(store) {
             ON CONFLICT (store) DO UPDATE SET
                 google_forms_url = EXCLUDED.google_forms_url,
                 webhook_url = EXCLUDED.webhook_url,
+                config_json = EXCLUDED.config_json,
                 updated_at = CURRENT_TIMESTAMP
         `, [
             store,
