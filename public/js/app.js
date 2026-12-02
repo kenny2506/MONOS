@@ -1823,10 +1823,13 @@ function renderTemporalStats() {
     const plat = { sV: 0, sG: 0, mV: 0, mG: 0, tV: 0, tG: 0 };
     const geoMap = {};
     const geoProcessedOrders = new Set();
+    const prodAgg = {};
+    const platAgg = {};
 
     dbVentas.forEach(v => {
         const fV = new Date(v.fecha + "T00:00:00");
-        const gan = v.valor - v.costo;
+        const val = parseFloat(v.valor) || 0;
+        const gan = val - (parseFloat(v.costo) || 0);
         const diff = (hoy - fV) / 86400000;
 
         const matchesMonth = fV.getMonth() === mesSel;
@@ -1834,30 +1837,41 @@ function renderTemporalStats() {
         const isSelectedPeriod = matchesMonth && matchesYear;
         const isThisWeek = diff >= 0 && diff <= 7;
 
-        s.tV += v.valor; s.tG += gan;
+        s.tV += val; s.tG += gan;
 
-        const clientKey = v.cliente ? v.cliente.toLowerCase().trim() : "";
-        const dateKey = v.fecha || "";
-        const geoValue = (geoSel === 'pais' ? (v.pais || 'Otro') : (v.ciudad || 'Otra')).toUpperCase().trim();
-        const orderGeoKey = `${geoSel}_${geoValue}_${clientKey}_${dateKey}`;
+        if (isSelectedPeriod) {
+            const clientKey = v.cliente ? v.cliente.toLowerCase().trim() : "";
+            const dateKey = v.fecha || "";
+            const geoValue = (geoSel === 'pais' ? (v.pais || 'Otro') : (v.ciudad || 'Otra')).toUpperCase().trim();
+            const orderGeoKey = `${geoSel}_${geoValue}_${clientKey}_${dateKey}`;
+            if (!geoProcessedOrders.has(orderGeoKey)) {
+                geoProcessedOrders.add(orderGeoKey);
+                geoMap[geoValue] = (geoMap[geoValue] || 0) + 1;
+            }
 
-        if (!geoProcessedOrders.has(orderGeoKey)) {
-            geoProcessedOrders.add(orderGeoKey);
-            geoMap[geoValue] = (geoMap[geoValue] || 0) + 1;
+            const pName = (v.producto || 'Sin nombre').trim();
+            if (!prodAgg[pName]) prodAgg[pName] = { ventas: 0, gan: 0 };
+            prodAgg[pName].ventas += val;
+            prodAgg[pName].gan += gan;
+
+            const plName = (v.plataforma || 'Otro').trim();
+            if (!platAgg[plName]) platAgg[plName] = { ventas: 0, gan: 0 };
+            platAgg[plName].ventas += val;
+            platAgg[plName].gan += gan;
         }
 
-        if (isSelectedPeriod) { s.mV += v.valor; s.mG += gan; }
-        if (isThisWeek) { s.sV += v.valor; s.sG += gan; }
+        if (isSelectedPeriod) { s.mV += val; s.mG += gan; }
+        if (isThisWeek) { s.sV += val; s.sG += gan; }
 
         if (v.producto === pSel) {
-            f.tV += v.valor; f.tG += gan;
-            if (isSelectedPeriod) { f.mV += v.valor; f.mG += gan; }
-            if (isThisWeek) { f.sV += v.valor; f.sG += gan; }
+            f.tV += val; f.tG += gan;
+            if (isSelectedPeriod) { f.mV += val; f.mG += gan; }
+            if (isThisWeek) { f.sV += val; f.sG += gan; }
         }
         if (!platSel || v.plataforma === platSel) {
-            plat.tV += v.valor; plat.tG += gan;
-            if (isSelectedPeriod) { plat.mV += v.valor; plat.mG += gan; }
-            if (isThisWeek) { plat.sV += v.valor; plat.sG += gan; }
+            plat.tV += val; plat.tG += gan;
+            if (isSelectedPeriod) { plat.mV += val; plat.mG += gan; }
+            if (isThisWeek) { plat.sV += val; plat.sG += gan; }
         }
     });
 
@@ -1899,11 +1913,11 @@ function renderTemporalStats() {
         charts.general = new Chart(genCanvas, {
             type: 'bar',
             data: {
-                labels: barLabels,
+                labels: ['7 Días', mesLabel],
                 datasets: [
-                    { label: 'Ventas Netas', data: [(s.sV - s.sE), (s.mV - s.mE), (s.tV - s.tE)], backgroundColor: primaryColor },
-                    { label: 'Utilidad Neta', data: [(s.sG - s.sE), (s.mG - s.mE), (s.tG - s.tE)], backgroundColor: '#10b981' },
-                    { label: 'Egresos (Gastos)', data: [s.sE, s.mE, s.tE], backgroundColor: '#ef4444' }
+                    { label: 'Ventas Netas', data: [(s.sV - s.sE), (s.mV - s.mE)], backgroundColor: primaryColor },
+                    { label: 'Utilidad Neta', data: [(s.sG - s.sE), (s.mG - s.mE)], backgroundColor: '#10b981' },
+                    { label: 'Egresos (Gastos)', data: [s.sE, s.mE], backgroundColor: '#ef4444' }
                 ]
             },
             options: {
@@ -1942,10 +1956,15 @@ function renderTemporalStats() {
         if (anoSelVal && fV.getFullYear() != anoSelVal) return;
         const key = `${fV.getFullYear()}-${String(fV.getMonth()).padStart(2, '0')}`;
         if (!monthlyData[key]) {
-            monthlyData[key] = { year: fV.getFullYear(), month: fV.getMonth(), ventas: 0, ganancia: 0, egresos: 0 };
+            monthlyData[key] = { year: fV.getFullYear(), month: fV.getMonth(), ventas: 0, ganancia: 0, egresos: 0, orderKeys: new Set(), items: 0 };
         }
-        monthlyData[key].ventas += v.valor;
-        monthlyData[key].ganancia += (v.valor - v.costo);
+        const val = parseFloat(v.valor) || 0;
+        const cost = parseFloat(v.costo) || 0;
+        monthlyData[key].ventas += val;
+        monthlyData[key].ganancia += (val - cost);
+        monthlyData[key].items += 1;
+        const cKey = (v.cliente || '').toLowerCase().trim();
+        monthlyData[key].orderKeys.add(cKey && v.fecha ? `${cKey}_${v.fecha}` : String(v.id));
     });
 
     dbEgresos.forEach(e => {
@@ -1953,9 +1972,9 @@ function renderTemporalStats() {
         if (anoSelVal && fE.getFullYear() != anoSelVal) return;
         const key = `${fE.getFullYear()}-${String(fE.getMonth()).padStart(2, '0')}`;
         if (!monthlyData[key]) {
-            monthlyData[key] = { year: fE.getFullYear(), month: fE.getMonth(), ventas: 0, ganancia: 0, egresos: 0 };
+            monthlyData[key] = { year: fE.getFullYear(), month: fE.getMonth(), ventas: 0, ganancia: 0, egresos: 0, orderKeys: new Set(), items: 0 };
         }
-        monthlyData[key].egresos += e.monto;
+        monthlyData[key].egresos += (parseFloat(e.monto) || 0);
     });
 
     const sortedKeys = Object.keys(monthlyData).sort();
@@ -1964,20 +1983,23 @@ function renderTemporalStats() {
     const dsEgresos = [];
     const dsUtilidadNeta = [];
 
-    let totVentasB = 0, totEgresosG = 0, totVentasN = 0, totUtilidadN = 0;
+    let totPedidos = 0, totVentasB = 0, totEgresosG = 0, totVentasN = 0, totUtilidadN = 0;
 
     let rowsHtml = '';
     sortedKeys.forEach(k => {
         const item = monthlyData[k];
         const label = anoSelVal ? mesNombres[item.month] : `${mesNombres[item.month]} ${item.year}`;
+        const pedidosCount = item.orderKeys.size || item.items;
         const vNetas = item.ventas - item.egresos;
         const uNeta = item.ganancia - item.egresos;
+        const margenPct = item.ventas > 0 ? ((uNeta / item.ventas) * 100).toFixed(1) : '0.0';
 
         monthlyLabels.push(label);
         dsVentasBrutas.push(item.ventas);
         dsEgresos.push(item.egresos);
         dsUtilidadNeta.push(uNeta);
 
+        totPedidos += pedidosCount;
         totVentasB += item.ventas;
         totEgresosG += item.egresos;
         totVentasN += vNetas;
@@ -1985,26 +2007,31 @@ function renderTemporalStats() {
 
         rowsHtml += `<tr class="data-row">
             <td data-label="Mes"><strong>${label}</strong></td>
+            <td data-label="Pedidos">${pedidosCount}</td>
             <td data-label="Ventas Brutas">$${item.ventas.toLocaleString()}</td>
             <td data-label="Egresos Gastados" style="color:var(--danger); font-weight:700;">-$${item.egresos.toLocaleString()}</td>
             <td data-label="Ventas Netas" style="font-weight:700;">$${vNetas.toLocaleString()}</td>
-            <td data-label="Utilidad Neta" style="color:#10b981; font-weight:700;">$${uNeta.toLocaleString()}</td>
+            <td data-label="Utilidad Neta" style="color:${uNeta >= 0 ? '#10b981' : 'var(--danger)'}; font-weight:700;">$${uNeta.toLocaleString()}</td>
+            <td data-label="Margen" style="font-weight:700; color:${parseFloat(margenPct) >= 0 ? '#10b981' : 'var(--danger)'};">${margenPct}%</td>
         </tr>`;
     });
 
     const tbodyMonthly = document.getElementById('tbodyMonthlyRendimiento');
     if (tbodyMonthly) {
-        tbodyMonthly.innerHTML = rowsHtml || '<tr><td colspan="5" style="text-align:center; opacity:0.6;">Sin registros para el período seleccionado</td></tr>';
+        tbodyMonthly.innerHTML = rowsHtml || '<tr><td colspan="7" style="text-align:center; opacity:0.6;">Sin registros para el período seleccionado</td></tr>';
     }
 
+    const totMargenPct = totVentasB > 0 ? ((totUtilidadN / totVentasB) * 100).toFixed(1) : '0.0';
     const tfootMonthly = document.getElementById('tfootMonthlyRendimiento');
     if (tfootMonthly) {
         tfootMonthly.innerHTML = `<tr>
             <td>TOTALES</td>
+            <td>${totPedidos}</td>
             <td>$${totVentasB.toLocaleString()}</td>
             <td style="color:var(--danger);">-$${totEgresosG.toLocaleString()}</td>
             <td>$${totVentasN.toLocaleString()}</td>
             <td style="color:#10b981;">$${totUtilidadN.toLocaleString()}</td>
+            <td style="color:#10b981;">${totMargenPct}%</td>
         </tr>`;
     }
 
@@ -2039,7 +2066,12 @@ function renderTemporalStats() {
     const cityCanvas = document.getElementById('cityChart');
     if (cityCanvas) {
         if (charts.city) charts.city.destroy();
-        const geoKeys = Object.keys(geoMap); const geoVals = Object.values(geoMap);
+        const geoSorted = Object.entries(geoMap).sort((a, b) => b[1] - a[1]);
+        const geoTop = geoSorted.slice(0, 7);
+        const geoRest = geoSorted.slice(7).reduce((acc, [, v]) => acc + v, 0);
+        if (geoRest > 0) geoTop.push(['OTRAS', geoRest]);
+        const geoKeys = geoTop.map(([k]) => k);
+        const geoVals = geoTop.map(([, v]) => v);
         charts.city = new Chart(cityCanvas, {
             type: 'doughnut',
             data: {
@@ -2047,7 +2079,7 @@ function renderTemporalStats() {
                 datasets: [{
                     label: geoSel === 'pais' ? 'Pedidos por País' : 'Pedidos por Ciudad',
                     data: geoVals,
-                    backgroundColor: [primaryColor, '#10b981', '#f59e0b', '#f43f5e', '#a855f7', '#06b6d4', '#ec4899']
+                    backgroundColor: [primaryColor, '#10b981', '#f59e0b', '#f43f5e', '#a855f7', '#06b6d4', '#ec4899', '#64748b']
                 }]
             },
             options: {
@@ -2072,13 +2104,22 @@ function renderTemporalStats() {
     const prodCanvas = document.getElementById('productChart');
     if (prodCanvas) {
         if (charts.product) charts.product.destroy();
+        let prodLabels = barLabels;
+        let prodVentas = [f.sV, f.mV, f.tV];
+        let prodGan = [f.sG, f.mG, f.tG];
+        if (!pSel) {
+            const topProds = Object.entries(prodAgg).sort((a, b) => b[1].gan - a[1].gan).slice(0, 8);
+            prodLabels = topProds.map(([name]) => name.length > 22 ? name.slice(0, 20) + '…' : name);
+            prodVentas = topProds.map(([, d]) => d.ventas);
+            prodGan = topProds.map(([, d]) => d.gan);
+        }
         charts.product = new Chart(prodCanvas, {
             type: 'bar',
             data: {
-                labels: barLabels,
+                labels: prodLabels,
                 datasets: [
-                    { label: 'Venta Prenda', data: [f.sV, f.mV, f.tV], backgroundColor: '#f59e0b' },
-                    { label: 'Utilidad Prenda', data: [f.sG, f.mG, f.tG], backgroundColor: '#10b981' }
+                    { label: 'Venta Prenda', data: prodVentas, backgroundColor: '#f59e0b' },
+                    { label: 'Utilidad Prenda', data: prodGan, backgroundColor: '#10b981' }
                 ]
             },
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: col } } } }
@@ -2088,13 +2129,22 @@ function renderTemporalStats() {
     const platCanvas = document.getElementById('plataformaChart');
     if (platCanvas) {
         if (charts.plataforma) charts.plataforma.destroy();
+        let platLabels = barLabels;
+        let platVentas = [plat.sV, plat.mV, plat.tV];
+        let platGan = [plat.sG, plat.mG, plat.tG];
+        if (!platSel) {
+            const topPlats = Object.entries(platAgg).sort((a, b) => b[1].ventas - a[1].ventas);
+            platLabels = topPlats.map(([name]) => name);
+            platVentas = topPlats.map(([, d]) => d.ventas);
+            platGan = topPlats.map(([, d]) => d.gan);
+        }
         charts.plataforma = new Chart(platCanvas, {
             type: 'bar',
             data: {
-                labels: barLabels,
+                labels: platLabels,
                 datasets: [
-                    { label: 'Venta por Plataforma', data: [plat.sV, plat.mV, plat.tV], backgroundColor: '#f43f5e' },
-                    { label: 'Utilidad por Plataforma', data: [plat.sG, plat.mG, plat.tG], backgroundColor: primaryColor }
+                    { label: 'Venta por Plataforma', data: platVentas, backgroundColor: '#f43f5e' },
+                    { label: 'Utilidad por Plataforma', data: platGan, backgroundColor: primaryColor }
                 ]
             },
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: col } } } }
