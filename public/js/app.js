@@ -304,7 +304,7 @@ function evaluateShippingTariff(autoSetValues = false) {
             if (ruleCaption) ruleCaption.textContent = 'Tarifa Ciudad Principal';
             if (autoSetValues && shippingInput && realCostInput) {
                 shippingInput.value = 16500;
-                realCostInput.value = 12500;
+                realCostInput.value = 15000;
             }
         } else {
             if (zoneBadge) {
@@ -314,7 +314,7 @@ function evaluateShippingTariff(autoSetValues = false) {
             if (ruleCaption) ruleCaption.textContent = 'Tarifa Resto del País';
             if (autoSetValues && shippingInput && realCostInput) {
                 shippingInput.value = 18000;
-                realCostInput.value = 14500;
+                realCostInput.value = 15000;
             }
         }
     }
@@ -2060,9 +2060,10 @@ function renderTemporalStats() {
     if (cityCanvas) {
         if (charts.city) charts.city.destroy();
         const geoSorted = Object.entries(geoMap).sort((a, b) => b[1] - a[1]);
-        const geoTop = geoSorted.slice(0, 7);
-        const geoRest = geoSorted.slice(7).reduce((acc, [, v]) => acc + v, 0);
-        if (geoRest > 0) geoTop.push(['OTRAS', geoRest]);
+        const geoTop = geoSorted.slice(0, 12);
+        const geoRestItems = geoSorted.slice(12);
+        const geoRest = geoRestItems.reduce((acc, [, v]) => acc + v, 0);
+        if (geoRest > 0) geoTop.push([`OTRAS (${geoRestItems.length})`, geoRest]);
         const geoKeys = geoTop.map(([k]) => k);
         const geoVals = geoTop.map(([, v]) => v);
         charts.city = new Chart(cityCanvas, {
@@ -2072,7 +2073,7 @@ function renderTemporalStats() {
                 datasets: [{
                     label: geoSel === 'pais' ? 'Pedidos por País' : 'Pedidos por Ciudad',
                     data: geoVals,
-                    backgroundColor: [primaryColor, '#10b981', '#f59e0b', '#f43f5e', '#a855f7', '#06b6d4', '#ec4899', '#64748b']
+                    backgroundColor: [primaryColor, '#10b981', '#f59e0b', '#f43f5e', '#a855f7', '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#14b8a6', '#8b5cf6', '#eab308', '#64748b']
                 }]
             },
             options: {
