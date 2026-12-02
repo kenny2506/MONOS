@@ -544,7 +544,7 @@ router.get('/tiendanube/sync', async (req, res) => {
     }
 
     try {
-        const ordersRes = await fetch(`https://api.tiendanube.com/v1/${userId}/orders?per_page=10`, {
+        const ordersRes = await fetch(`https://api.tiendanube.com/v1/${userId}/orders?per_page=50`, {
             headers: {
                 'Authentication': `bearer ${token}`,
                 'User-Agent': 'Monos Multitienda (contacto@monos.com)'
@@ -559,7 +559,6 @@ router.get('/tiendanube/sync', async (req, res) => {
         const summary = [];
 
         const validOrders = orders.filter(o => o.status !== 'cancelled' && (includeAll || o.payment_status === 'paid'));
-        const toProcess = includeAll ? validOrders : validOrders.slice(0, 1);
 
         for (const o of orders) {
             summary.push({
@@ -572,9 +571,9 @@ router.get('/tiendanube/sync', async (req, res) => {
                 created_at: o.created_at
             });
         }
-        for (const o of toProcess) {
-            const saved = await processAndSaveOrder(o, store);
-            imported.push({ number: o.number, count: saved.length });
+        for (const o of validOrders) {
+            const saved = await processAndSaveOrder(o, store, { skipExisting: true });
+            if (saved.length > 0) imported.push({ number: o.number, count: saved.length });
         }
 
         res.json({ success: true, total_found: orders.length, imported, orders: summary });

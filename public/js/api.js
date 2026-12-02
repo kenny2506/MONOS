@@ -1035,15 +1035,16 @@ async function sincronizarGoogleForms(evt) {
 
         const tnRes = await syncTiendanubePromise;
         await cargarDatos();
-        const tnOrd = (tnRes && tnRes.success && tnRes.imported && tnRes.imported.length) ? ` | Tiendanube: orden #${tnRes.imported[0].number}` : '';
-        showToast(`¡Sincronización completada! ${creados} venta(s) de Forms/Sheets${tnOrd}.`);
+        const tnNewCount = (tnRes && tnRes.success && Array.isArray(tnRes.imported)) ? tnRes.imported.reduce((a, x) => a + (x.count || 0), 0) : 0;
+        const tnMsg = (tnRes && tnRes.success) ? ` | Tiendanube: ${tnNewCount} nueva(s)` : '';
+        showToast(`¡Sincronización completada! ${creados} venta(s) de Forms/Sheets${tnMsg}.`);
     } catch (err) {
         console.error('Error sincronizando Google Forms:', err);
         const tnRes = await syncTiendanubePromise;
         if (tnRes && tnRes.success) {
             await cargarDatos();
-            const tnOrd = (tnRes.imported && tnRes.imported.length) ? `orden #${tnRes.imported[0].number}` : 'sin órdenes nuevas';
-            showToast(`Error en Google Forms, pero Tiendanube sincronizado (${tnOrd}).`);
+            const tnNewCount = Array.isArray(tnRes.imported) ? tnRes.imported.reduce((a, x) => a + (x.count || 0), 0) : 0;
+            showToast(`Error en Google Forms, pero Tiendanube sincronizado (${tnNewCount} nueva(s)).`);
         } else {
             showToast('Error al procesar el archivo de Google Forms');
         }

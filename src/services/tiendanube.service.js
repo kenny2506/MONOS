@@ -217,31 +217,49 @@ function verifyTiendanubeHmac(rawBody, signature, secret) {
     }
 }
 
+function normStr(str) {
+    return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+}
+
 /**
  * Procesa y guarda la orden en la base de datos de Monos y en memoria
  */
-async function processAndSaveOrder(order, targetStore = 'monos') {
+async function processAndSaveOrder(order, targetStore = 'monos', options = {}) {
     const store = targetStore.toLowerCase();
     const storeData = getStoreData(store);
     const ventas = parseTiendanubeOrderToVentas(order, store);
+    const skipExisting = Boolean(options.skipExisting);
 
     console.log(`[Tiendanube Service] Procesando ${ventas.length} ítems de la orden #${order.number || order.id} para la tienda "${store}"...`);
 
     const savedRecords = [];
 
     for (const venta of ventas) {
-        // Verificar si ya existe en memoria para actualizarlo o insertarlo
         const existingIdx = storeData.ventas.findIndex(v => String(v.id) === String(venta.id));
+
+        if (skipExisting) {
+            if (existingIdx >= 0) continue;
+            const vTel = String(venta.telefono || '').replace(/\D/g, '');
+            const vCli = normStr(venta.cliente);
+            const vProd = normStr(venta.producto);
+            const duplicateManual = storeData.ventas.some(v => {
+                if (v.fecha !== venta.fecha) return false;
+                const sameTel = vTel && String(v.telefono || '').replace(/\D/g, '') === vTel;
+                const sameCli = vCli && normStr(v.cliente) === vCli;
+                if (!sameTel && !sameCli) return false;
+                return normStr(v.producto) === vProd || (Number(v.valor) || 0) === (Number(venta.valor) || 0);
+            });
+            if (duplicateManual) continue;
+        }
+
         if (existingIdx >= 0) {
             storeData.ventas[existingIdx] = venta;
             console.log(`[Tiendanube Service] Actualizada venta existente: ${venta.id} (${venta.producto})`);
         } else {
-            // Se inserta al inicio de la lista para que sea la primera visible
             storeData.ventas.unshift(venta);
             console.log(`[Tiendanube Service] Registrada nueva venta: ${venta.id} (${venta.producto})`);
         }
 
-        // Guardar atómicamente en PostgreSQL y archivo local
         saveDB(store, 'venta', venta);
         savedRecords.push(venta);
     }
