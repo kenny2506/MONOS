@@ -806,12 +806,17 @@ async function sincronizarGoogleForms(evt) {
     const isEditRequested = evt && (evt.shiftKey || evt.ctrlKey || evt.type === 'contextmenu');
     if (evt && isEditRequested) evt.preventDefault();
 
+    const storeName = sessionInfo.store || 'monos';
+    const syncTiendanubePromise = fetch(`/api/webhooks/tiendanube/sync?store=${encodeURIComponent(storeName)}`)
+        .then(r => r.ok ? r.json() : null)
+        .catch(() => null);
+
     if (!csvUrl || isEditRequested) {
         const nuevaUrl = prompt('Ingresa la URL del enlace de Google Sheets publicado como CSV:\n(Archivo -> Compartir -> Publicar en la web -> CSV)', csvUrl || '');
         if (nuevaUrl) {
             csvUrl = nuevaUrl.trim();
             _formsUrl = csvUrl;
-            const storeKey = 'google_forms_csv_url_' + (sessionInfo.store || 'monos');
+            const storeKey = 'google_forms_csv_url_' + storeName;
             localStorage.setItem(storeKey, csvUrl);
             localStorage.setItem('google_forms_csv_url', csvUrl);
 
@@ -823,12 +828,18 @@ async function sincronizarGoogleForms(evt) {
                 });
             } catch (eServer) { }
         } else if (!csvUrl) {
+            const tnRes = await syncTiendanubePromise;
+            if (tnRes && tnRes.success) {
+                await cargarDatos();
+                const tnCount = (tnRes.imported || []).reduce((a, x) => a + (x.count || 0), 0);
+                showToast(`Tiendanube sincronizado (${tnCount} ítem(s) de la última orden).`);
+            }
             return;
         }
     }
 
     try {
-        showToast('Descargando respuestas de Google Forms...');
+        showToast('Sincronizando Google Sheets y Tiendanube...');
         const res = await fetch(csvUrl);
         if (!res.ok) throw new Error('No se pudo descargar el CSV');
         const text = await res.text();
@@ -1022,11 +1033,20 @@ async function sincronizarGoogleForms(evt) {
             }
         }
 
+        const tnRes = await syncTiendanubePromise;
         await cargarDatos();
-        showToast(`¡Sincronización completada! ${creados} ventas agregadas.`);
+        const tnOrd = (tnRes && tnRes.success && tnRes.imported && tnRes.imported.length) ? ` | Tiendanube: orden #${tnRes.imported[0].number}` : '';
+        showToast(`¡Sincronización completada! ${creados} venta(s) de Forms/Sheets${tnOrd}.`);
     } catch (err) {
         console.error('Error sincronizando Google Forms:', err);
-        showToast('Error al procesar el archivo de Google Forms');
+        const tnRes = await syncTiendanubePromise;
+        if (tnRes && tnRes.success) {
+            await cargarDatos();
+            const tnOrd = (tnRes.imported && tnRes.imported.length) ? `orden #${tnRes.imported[0].number}` : 'sin órdenes nuevas';
+            showToast(`Error en Google Forms, pero Tiendanube sincronizado (${tnOrd}).`);
+        } else {
+            showToast('Error al procesar el archivo de Google Forms');
+        }
     }
 }
 

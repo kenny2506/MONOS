@@ -374,6 +374,12 @@ router.post('/tiendanube', async (req, res) => {
 
             // Consultar orden completa desde la API de Tiendanube
             const fullOrder = await fetchOrderFromTiendanube(storeId, orderId, accessToken);
+            if (fullOrder.status === 'cancelled') {
+                return res.status(200).json({
+                    success: true,
+                    message: `Orden #${fullOrder.number || orderId} ignorada por estar cancelada.`
+                });
+            }
             const savedVentas = await processAndSaveOrder(fullOrder, targetStore);
 
             return res.status(200).json({
@@ -388,6 +394,12 @@ router.post('/tiendanube', async (req, res) => {
         const orderData = payload.order || payload.data || payload;
 
         if (orderData && (orderData.products || orderData.customer || orderData.shipping_address || orderData.id)) {
+            if (orderData.status === 'cancelled') {
+                return res.status(200).json({
+                    success: true,
+                    message: `Orden #${orderData.number || orderData.id} ignorada por estar cancelada.`
+                });
+            }
             // Verificar que el pago esté confirmado si viene especificado
             if (orderData.payment_status && orderData.payment_status !== 'paid' && orderData.payment_status !== 'authorized') {
                 console.log(`[Tiendanube Webhook] Orden #${orderData.number || orderData.id} recibida con estado de pago "${orderData.payment_status}". No se registra hasta que el pago sea confirmado.`);
@@ -546,6 +558,9 @@ router.get('/tiendanube/sync', async (req, res) => {
         const imported = [];
         const summary = [];
 
+        const validOrders = orders.filter(o => o.status !== 'cancelled' && (includeAll || o.payment_status === 'paid'));
+        const toProcess = includeAll ? validOrders : validOrders.slice(0, 1);
+
         for (const o of orders) {
             summary.push({
                 id: o.id,
@@ -556,10 +571,10 @@ router.get('/tiendanube/sync', async (req, res) => {
                 customer: o.customer?.name || null,
                 created_at: o.created_at
             });
-            if (includeAll || o.payment_status === 'paid') {
-                const saved = await processAndSaveOrder(o, store);
-                imported.push({ number: o.number, count: saved.length });
-            }
+        }
+        for (const o of toProcess) {
+            const saved = await processAndSaveOrder(o, store);
+            imported.push({ number: o.number, count: saved.length });
         }
 
         res.json({ success: true, total_found: orders.length, imported, orders: summary });
