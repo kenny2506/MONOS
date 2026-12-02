@@ -523,8 +523,6 @@ function selectCatalogProduct(id, productName) {
     renderModalItems();
 }
 
-const BASE_PAISES = ['Colombia', 'Estados Unidos', 'España', 'México', 'Chile', 'Ecuador', 'Perú', 'Otro (Internacional)'];
-
 function getFieldOptions(field) {
     const ventas = Array.isArray(dbVentas) ? dbVentas : [];
     const seen = new Map();
@@ -542,7 +540,7 @@ function getFieldOptions(field) {
     for (const v of ventas) {
         const rawVal = (v[field] || '').trim();
         if (!rawVal) continue;
-        const val = field === 'ciudad' ? homologarCiudad(rawVal) : rawVal;
+        const val = field === 'ciudad' ? homologarCiudad(rawVal) : (field === 'pais' ? homologarPais(rawVal) : rawVal);
         const key = normSinTildes(val);
         if (val && !seen.has(key)) seen.set(key, { value: val, meta: '' });
     }
@@ -1386,7 +1384,7 @@ async function handleVentaSubmit(e) {
 
         const commonData = {
             fecha: document.getElementById('fecha')?.value || new Date().toISOString().split('T')[0],
-            pais: document.getElementById('pais')?.value.trim() || 'Colombia',
+            pais: homologarPais(document.getElementById('pais')?.value || 'Colombia'),
             ciudad: ciudad,
             plataforma: document.getElementById('plataforma')?.value || 'Whatsapp',
             cliente: cliente,
@@ -1793,12 +1791,13 @@ function renderTemporalStats() {
 
     const mesFilterEl = document.getElementById('mesFilter');
     const mesSelVal = mesFilterEl ? mesFilterEl.value : '';
-    const mesSel = mesSelVal !== '' ? parseInt(mesSelVal) : hoy.getMonth();
+    const allMonths = mesSelVal === 'all';
+    const mesSel = (!allMonths && mesSelVal !== '') ? parseInt(mesSelVal) : hoy.getMonth();
     const anoSelVal = anoFilterEl ? anoFilterEl.value : '';
 
     const mesNombres = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
-    let mesLabel = mesNombres[mesSel];
-    if (anoSelVal) mesLabel += ` ${anoSelVal}`;
+    let mesLabel = allMonths ? (anoSelVal ? `Año ${anoSelVal}` : 'Todos los Meses') : mesNombres[mesSel];
+    if (!allMonths && anoSelVal) mesLabel += ` ${anoSelVal}`;
 
     const prendaFilterEl = document.getElementById('prendaFilter');
     const pSel = prendaFilterEl ? prendaFilterEl.value : '';
@@ -1825,7 +1824,7 @@ function renderTemporalStats() {
         const gan = val - (parseFloat(v.costo) || 0);
         const diff = (hoy - fV) / 86400000;
 
-        const matchesMonth = fV.getMonth() === mesSel;
+        const matchesMonth = allMonths || fV.getMonth() === mesSel;
         const matchesYear = !anoSelVal || fV.getFullYear() == anoSelVal;
         const isSelectedPeriod = matchesMonth && matchesYear;
         const isThisWeek = diff >= 0 && diff <= 7;
@@ -1835,7 +1834,8 @@ function renderTemporalStats() {
         if (isSelectedPeriod) {
             const clientKey = v.cliente ? v.cliente.toLowerCase().trim() : "";
             const dateKey = v.fecha || "";
-            const geoValue = (geoSel === 'pais' ? (v.pais || 'Otro') : (v.ciudad || 'Otra')).toUpperCase().trim();
+            const geoRaw = geoSel === 'pais' ? homologarPais(v.pais || 'Colombia') : homologarCiudad(v.ciudad || 'Otra');
+            const geoValue = geoRaw.toUpperCase().trim();
             const orderGeoKey = `${geoSel}_${geoValue}_${clientKey}_${dateKey}`;
             if (!geoProcessedOrders.has(orderGeoKey)) {
                 geoProcessedOrders.add(orderGeoKey);
@@ -1872,7 +1872,7 @@ function renderTemporalStats() {
         const fE = new Date(e.fecha + "T00:00:00");
         const diff = (hoy - fE) / 86400000;
         s.tE += e.monto;
-        const matchesMonth = fE.getMonth() === mesSel;
+        const matchesMonth = allMonths || fE.getMonth() === mesSel;
         const matchesYear = !anoSelVal || fE.getFullYear() == anoSelVal;
         if (matchesMonth && matchesYear) s.mE += e.monto;
         if (diff >= 0 && diff <= 7) s.sE += e.monto;

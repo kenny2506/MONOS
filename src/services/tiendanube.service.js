@@ -26,6 +26,24 @@ const TN_CITY_MAP = (() => {
     return map;
 })();
 
+const TN_PAIS_MAP = {
+    'co': 'Colombia', 'col': 'Colombia', 'colombia': 'Colombia',
+    'us': 'Estados Unidos', 'usa': 'Estados Unidos', 'eeuu': 'Estados Unidos', 'united states': 'Estados Unidos', 'estados unidos': 'Estados Unidos',
+    'es': 'España', 'espana': 'España', 'spain': 'España',
+    'mx': 'México', 'mexico': 'México',
+    'cl': 'Chile', 'chile': 'Chile',
+    'ec': 'Ecuador', 'ecuador': 'Ecuador',
+    'pe': 'Perú', 'peru': 'Perú'
+};
+
+function homologarPaisTN(raw) {
+    const clean = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return 'Colombia';
+    const key = normStr(clean);
+    if (TN_PAIS_MAP[key]) return TN_PAIS_MAP[key];
+    return clean.replace(/\S+/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+}
+
 function homologarCiudadTN(raw) {
     const clean = String(raw || '').replace(/\s+/g, ' ').trim();
     if (!clean) return 'Bogotá D.C. - Bogotá';
@@ -145,7 +163,7 @@ function parseTiendanubeOrderToVentas(order, targetStore = 'monos') {
     }
     ciudad = ciudad ? homologarCiudadTN(ciudad) : 'Colombia';
 
-    const pais = (shipping.country || 'Colombia').trim();
+    const pais = homologarPaisTN(shipping.country || 'Colombia');
 
     const shippingCustomerVal = parseFloat(order.shipping_cost_customer) || 
                                 parseFloat(order.shipping_cost) || 0;

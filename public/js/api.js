@@ -1008,7 +1008,7 @@ async function sincronizarGoogleForms(evt) {
                     fecha: fechaVal,
                     producto: prendaVal,
                     talla: tallaItem,
-                    pais: (idxPais !== -1 && row[idxPais]) ? row[idxPais].trim() : 'Colombia',
+                    pais: homologarPais((idxPais !== -1 && row[idxPais]) ? row[idxPais] : 'Colombia'),
                     ciudad: homologarCiudad((idxCiudad !== -1 && row[idxCiudad]) ? row[idxCiudad] : 'Bogotá'),
                     plataforma: homologarPlataforma((idxPlataforma !== -1 && row[idxPlataforma]) ? row[idxPlataforma] : ''),
                     cliente: clienteVal,
@@ -1049,6 +1049,27 @@ async function sincronizarGoogleForms(evt) {
             showToast('Error al procesar el archivo de Google Forms');
         }
     }
+}
+
+const BASE_PAISES = ['Colombia', 'Estados Unidos', 'España', 'México', 'Chile', 'Ecuador', 'Perú', 'Otro (Internacional)'];
+
+const _PAIS_CANON_MAP = {
+    'co': 'Colombia', 'col': 'Colombia', 'colombia': 'Colombia',
+    'us': 'Estados Unidos', 'usa': 'Estados Unidos', 'eeuu': 'Estados Unidos', 'ee.uu.': 'Estados Unidos', 'united states': 'Estados Unidos', 'estados unidos': 'Estados Unidos',
+    'es': 'España', 'espana': 'España', 'spain': 'España',
+    'mx': 'México', 'mexico': 'México',
+    'cl': 'Chile', 'chile': 'Chile',
+    'ec': 'Ecuador', 'ecuador': 'Ecuador',
+    'pe': 'Perú', 'peru': 'Perú',
+    'otro': 'Otro (Internacional)', 'otro (internacional)': 'Otro (Internacional)'
+};
+
+function homologarPais(raw) {
+    const clean = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return 'Colombia';
+    const key = normSinTildes(clean);
+    if (_PAIS_CANON_MAP[key]) return _PAIS_CANON_MAP[key];
+    return clean.replace(/\S+/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
 }
 
 const BASE_CIUDADES = [
