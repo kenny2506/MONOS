@@ -1009,7 +1009,7 @@ async function sincronizarGoogleForms(evt) {
                     producto: prendaVal,
                     talla: tallaItem,
                     pais: (idxPais !== -1 && row[idxPais]) ? row[idxPais].trim() : 'Colombia',
-                    ciudad: (idxCiudad !== -1 && row[idxCiudad]) ? row[idxCiudad].trim() : 'Bogotá',
+                    ciudad: homologarCiudad((idxCiudad !== -1 && row[idxCiudad]) ? row[idxCiudad] : 'Bogotá'),
                     plataforma: homologarPlataforma((idxPlataforma !== -1 && row[idxPlataforma]) ? row[idxPlataforma] : ''),
                     cliente: clienteVal,
                     cedula: (idxCedula !== -1 && row[idxCedula]) ? row[idxCedula].trim() : '',
@@ -1049,6 +1049,48 @@ async function sincronizarGoogleForms(evt) {
             showToast('Error al procesar el archivo de Google Forms');
         }
     }
+}
+
+const BASE_CIUDADES = [
+    'Bogotá D.C. - Bogotá', 'Antioquia - Medellín', 'Valle del Cauca - Cali', 'Atlántico - Barranquilla',
+    'Santander - Bucaramanga', 'Bolívar - Cartagena', 'Risaralda - Pereira', 'Quindío - Armenia',
+    'Caldas - Manizales', 'Norte de Santander - Cúcuta', 'Tolima - Ibagué', 'Meta - Villavicencio',
+    'Huila - Neiva', 'Cesar - Valledupar', 'Magdalena - Santa Marta', 'Nariño - Pasto',
+    'Boyacá - Tunja', 'Córdoba - Montería', 'Cauca - Popayán', 'Sucre - Sincelejo',
+    'Cundinamarca - Chía', 'Cundinamarca - Soacha', 'Cundinamarca - Zipaquirá',
+    'Antioquia - Rionegro', 'Antioquia - Envigado', 'Antioquia - Bello',
+    'Valle del Cauca - Palmira', 'Valle del Cauca - Tuluá', 'Boyacá - Duitama',
+    'Boyacá - Sogamoso', 'Casanare - Yopal'
+];
+
+function normSinTildes(str) {
+    return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+const _CITY_CANON_MAP = (() => {
+    const map = {};
+    BASE_CIUDADES.forEach(full => {
+        map[normSinTildes(full)] = full;
+        const parts = full.split(' - ');
+        if (parts[1]) map[normSinTildes(parts[1])] = full;
+    });
+    map['bogota dc'] = 'Bogotá D.C. - Bogotá';
+    map['bogota d.c.'] = 'Bogotá D.C. - Bogotá';
+    map['bogota d.c'] = 'Bogotá D.C. - Bogotá';
+    map['cundinamarca - bogota'] = 'Bogotá D.C. - Bogotá';
+    return map;
+})();
+
+function homologarCiudad(raw) {
+    const clean = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return 'Bogotá D.C. - Bogotá';
+    const key = normSinTildes(clean);
+    if (_CITY_CANON_MAP[key]) return _CITY_CANON_MAP[key];
+    for (const part of clean.split(/\s*[-,]\s*/)) {
+        const pKey = normSinTildes(part);
+        if (_CITY_CANON_MAP[pKey]) return _CITY_CANON_MAP[pKey];
+    }
+    return clean.replace(/\S+/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
 }
 
 function importarVentas(input) {

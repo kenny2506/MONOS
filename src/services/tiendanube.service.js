@@ -1,6 +1,43 @@
 const crypto = require('crypto');
 const { appData, saveDB, getStoreData } = require('../config/db');
 
+const TN_CITY_MAP = (() => {
+    const base = [
+        'Bogotá D.C. - Bogotá', 'Antioquia - Medellín', 'Valle del Cauca - Cali', 'Atlántico - Barranquilla',
+        'Santander - Bucaramanga', 'Bolívar - Cartagena', 'Risaralda - Pereira', 'Quindío - Armenia',
+        'Caldas - Manizales', 'Norte de Santander - Cúcuta', 'Tolima - Ibagué', 'Meta - Villavicencio',
+        'Huila - Neiva', 'Cesar - Valledupar', 'Magdalena - Santa Marta', 'Nariño - Pasto',
+        'Boyacá - Tunja', 'Córdoba - Montería', 'Cauca - Popayán', 'Sucre - Sincelejo',
+        'Cundinamarca - Chía', 'Cundinamarca - Soacha', 'Cundinamarca - Zipaquirá',
+        'Antioquia - Rionegro', 'Antioquia - Envigado', 'Antioquia - Bello',
+        'Valle del Cauca - Palmira', 'Valle del Cauca - Tuluá', 'Boyacá - Duitama',
+        'Boyacá - Sogamoso', 'Casanare - Yopal'
+    ];
+    const map = {};
+    base.forEach(full => {
+        map[normStr(full)] = full;
+        const parts = full.split(' - ');
+        if (parts[1]) map[normStr(parts[1])] = full;
+    });
+    map['bogota dc'] = 'Bogotá D.C. - Bogotá';
+    map['bogota d.c.'] = 'Bogotá D.C. - Bogotá';
+    map['bogota d.c'] = 'Bogotá D.C. - Bogotá';
+    map['cundinamarca - bogota'] = 'Bogotá D.C. - Bogotá';
+    return map;
+})();
+
+function homologarCiudadTN(raw) {
+    const clean = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return 'Bogotá D.C. - Bogotá';
+    const key = normStr(clean);
+    if (TN_CITY_MAP[key]) return TN_CITY_MAP[key];
+    for (const part of clean.split(/\s*[-,]\s*/)) {
+        const pKey = normStr(part);
+        if (TN_CITY_MAP[pKey]) return TN_CITY_MAP[pKey];
+    }
+    return clean.replace(/\S+/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+}
+
 /**
  * Normaliza teléfonos colombianos (+57 3XX XXX XXXX -> 3XX XXX XXXX)
  */
@@ -106,7 +143,7 @@ function parseTiendanubeOrderToVentas(order, targetStore = 'monos') {
     } else if (!ciudad && province) {
         ciudad = province;
     }
-    if (!ciudad) ciudad = 'Colombia';
+    ciudad = ciudad ? homologarCiudadTN(ciudad) : 'Colombia';
 
     const pais = (shipping.country || 'Colombia').trim();
 

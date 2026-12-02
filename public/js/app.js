@@ -524,17 +524,6 @@ function selectCatalogProduct(id, productName) {
 }
 
 const BASE_PAISES = ['Colombia', 'Estados Unidos', 'España', 'México', 'Chile', 'Ecuador', 'Perú', 'Otro (Internacional)'];
-const BASE_CIUDADES = [
-    'Bogotá D.C. - Bogotá', 'Antioquia - Medellín', 'Valle del Cauca - Cali', 'Atlántico - Barranquilla',
-    'Santander - Bucaramanga', 'Bolívar - Cartagena', 'Risaralda - Pereira', 'Quindío - Armenia',
-    'Caldas - Manizales', 'Norte de Santander - Cúcuta', 'Tolima - Ibagué', 'Meta - Villavicencio',
-    'Huila - Neiva', 'Cesar - Valledupar', 'Magdalena - Santa Marta', 'Nariño - Pasto',
-    'Boyacá - Tunja', 'Córdoba - Montería', 'Cauca - Popayán', 'Sucre - Sincelejo',
-    'Cundinamarca - Chía', 'Cundinamarca - Soacha', 'Cundinamarca - Zipaquirá',
-    'Antioquia - Rionegro', 'Antioquia - Envigado', 'Antioquia - Bello',
-    'Valle del Cauca - Palmira', 'Valle del Cauca - Tuluá', 'Boyacá - Duitama',
-    'Boyacá - Sogamoso', 'Casanare - Yopal'
-];
 
 function getFieldOptions(field) {
     const ventas = Array.isArray(dbVentas) ? dbVentas : [];
@@ -543,16 +532,19 @@ function getFieldOptions(field) {
         for (const v of ventas) {
             const name = (v.cliente || '').trim();
             if (!name) continue;
-            const key = name.toLowerCase();
+            const key = normSinTildes(name);
             if (!seen.has(key)) seen.set(key, { value: name, meta: [v.telefono, v.ciudad].filter(Boolean).join(' • ') });
         }
         return Array.from(seen.values()).sort((a, b) => a.value.localeCompare(b.value));
     }
     const base = field === 'pais' ? BASE_PAISES : BASE_CIUDADES;
-    base.forEach(val => seen.set(val.toLowerCase(), { value: val, meta: '' }));
+    base.forEach(val => seen.set(normSinTildes(val), { value: val, meta: '' }));
     for (const v of ventas) {
-        const val = (v[field] || '').trim();
-        if (val && !seen.has(val.toLowerCase())) seen.set(val.toLowerCase(), { value: val, meta: '' });
+        const rawVal = (v[field] || '').trim();
+        if (!rawVal) continue;
+        const val = field === 'ciudad' ? homologarCiudad(rawVal) : rawVal;
+        const key = normSinTildes(val);
+        if (val && !seen.has(key)) seen.set(key, { value: val, meta: '' });
     }
     return Array.from(seen.values());
 }
@@ -561,8 +553,8 @@ function openFieldDropdown(field) {
     const dd = document.getElementById(`${field}Dropdown`);
     const input = document.getElementById(field);
     if (!dd || !input) return;
-    const q = input.value.trim().toLowerCase();
-    const matches = getFieldOptions(field).filter(o => !q || o.value.toLowerCase().includes(q)).slice(0, 12);
+    const q = normSinTildes(input.value);
+    const matches = getFieldOptions(field).filter(o => !q || normSinTildes(o.value).includes(q)).slice(0, 12);
     dd.innerHTML = matches.length
         ? matches.map(o => `
             <button type="button" onmousedown="selectFieldOption('${field}', '${escapeAttr(o.value)}')" class="sm-catalog-row">
@@ -1360,7 +1352,8 @@ async function handleVentaSubmit(e) {
     try {
         const cliente = document.getElementById('cliente')?.value.trim();
         const telefono = document.getElementById('telefono')?.value.trim();
-        const ciudad = document.getElementById('ciudad')?.value.trim();
+        const ciudadRaw = document.getElementById('ciudad')?.value.trim();
+        const ciudad = ciudadRaw ? homologarCiudad(ciudadRaw) : '';
         const direccion = document.getElementById('direccion')?.value.trim();
 
         if (!cliente || !telefono || !ciudad || !direccion) {
