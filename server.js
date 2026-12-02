@@ -34,7 +34,7 @@ app.use(session({
 }));
 
 app.use(bodyParser.urlencoded({ extended: true, limit: '50mb' }));
-app.use(bodyParser.json({ limit: '50mb' }));
+app.use(bodyParser.json({ limit: '50mb', verify: (req, res, buf) => { req.rawBody = buf; } }));
 
 // Archivos estáticos públicos (Imágenes, CSS, JS, manifest, etc) con caché
 app.use(express.static(path.join(__dirname, 'public'), {

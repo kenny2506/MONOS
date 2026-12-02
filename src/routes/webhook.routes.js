@@ -327,14 +327,12 @@ router.post('/tiendanube', async (req, res) => {
 
         console.log(`[Tiendanube Webhook] Recibida notificación para tienda "${targetStore}":`, JSON.stringify(payload).slice(0, 300));
 
-        // 1. Validar firma HMAC si está configurada
+        // 1. Validar firma HMAC si tenemos rawBody exacto (sin bloquear si Express no tiene rawBody)
         const clientSecret = process.env[`TIENDANUBE_${targetStore.toUpperCase()}_CLIENT_SECRET`] || process.env.TIENDANUBE_CLIENT_SECRET || DEFAULT_CLIENT_SECRET;
         const hmacHeader = req.headers['x-linkedstore-hmac-sha256'];
-        if (clientSecret && hmacHeader) {
-            const rawBody = JSON.stringify(req.body);
-            if (!verifyTiendanubeHmac(rawBody, hmacHeader, clientSecret)) {
-                console.warn('[Tiendanube Webhook] Firma HMAC inválida detectada.');
-                return res.status(401).json({ error: 'Firma HMAC inválida' });
+        if (clientSecret && hmacHeader && req.rawBody) {
+            if (!verifyTiendanubeHmac(req.rawBody, hmacHeader, clientSecret)) {
+                console.warn('[Tiendanube Webhook] Firma HMAC no coincidió con rawBody; se verificará consultando directamente la API de Tiendanube.');
             }
         }
 
@@ -514,6 +512,57 @@ router.delete('/tiendanube/test', async (req, res) => {
             saveDB(targetStore);
         }
         res.json({ success: true, message: 'Ventas de prueba eliminadas correctamente.' });
+    } catch (err) {
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+/**
+ * GET /api/webhooks/tiendanube/sync
+ * Consulta las últimas órdenes en Tiendanube e importa las pagadas (o todas si ?all=1)
+ */
+router.get('/tiendanube/sync', async (req, res) => {
+    const store = (req.query.store || 'monos').toLowerCase();
+    const includeAll = req.query.all === '1' || req.query.all === 'true';
+    const token = process.env[`TIENDANUBE_${store.toUpperCase()}_ACCESS_TOKEN`] || process.env.TIENDANUBE_ACCESS_TOKEN || appData[store]?.config?.tiendanube?.access_token;
+    const userId = process.env[`TIENDANUBE_${store.toUpperCase()}_USER_ID`] || process.env.TIENDANUBE_USER_ID || appData[store]?.config?.tiendanube?.user_id || '7854757';
+
+    if (!token) {
+        return res.status(400).json({ success: false, error: 'No hay Access Token configurado.' });
+    }
+
+    try {
+        const ordersRes = await fetch(`https://api.tiendanube.com/v1/${userId}/orders?per_page=10`, {
+            headers: {
+                'Authentication': `bearer ${token}`,
+                'User-Agent': 'Monos Multitienda (contacto@monos.com)'
+            }
+        });
+        if (!ordersRes.ok) {
+            const errTxt = await ordersRes.text();
+            return res.status(ordersRes.status).json({ success: false, error: errTxt });
+        }
+        const orders = await ordersRes.json();
+        const imported = [];
+        const summary = [];
+
+        for (const o of orders) {
+            summary.push({
+                id: o.id,
+                number: o.number,
+                payment_status: o.payment_status,
+                status: o.status,
+                total: o.total,
+                customer: o.customer?.name || null,
+                created_at: o.created_at
+            });
+            if (includeAll || o.payment_status === 'paid') {
+                const saved = await processAndSaveOrder(o, store);
+                imported.push({ number: o.number, count: saved.length });
+            }
+        }
+
+        res.json({ success: true, total_found: orders.length, imported, orders: summary });
     } catch (err) {
         res.status(500).json({ success: false, error: err.message });
     }

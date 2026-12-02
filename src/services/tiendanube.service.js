@@ -180,7 +180,7 @@ function parseTiendanubeOrderToVentas(order, targetStore = 'monos') {
             costo: parseFloat(prod.cost) || 0,
             valor: parseFloat(prod.price) || 0,
             foto: foto,
-            estado: 'Sin enviar',
+            estado: 'pendiente',
             observacion: itemNotes.join(' | '),
             extra_data: {
                 tiendanube_order_id: orderId,
