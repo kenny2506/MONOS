@@ -2718,7 +2718,7 @@ let _currentRastreo = { guia: '', cliente: '', telefono: '', producto: '', trans
 function getCarrierName(k) {
     const map = {
         interrapidisimo: 'Inter Rapidísimo',
-        envia: 'Envía (Colvanes)',
+        envia: 'Envía',
         servientrega: 'Servientrega',
         coordinadora: 'Coordinadora',
         tcc: 'TCC',
@@ -2832,14 +2832,14 @@ function abrirRastreoWeb(carrier, customGuia) {
 
     switch (carrier) {
         case 'interrapidisimo':
-            // Portal oficial de seguimiento de Inter Rapidísimo (sin 404)
-            url = 'https://siguetuenvio.interrapidisimo.com/';
-            msg = `📋 Guía ${g} copiada. Se abrió Inter Rapidísimo (pega con Ctrl+V).`;
+            // Consulta directa de seguimiento en Inter Rapidísimo
+            url = `https://siguetuenvio.interrapidisimo.com/${enc}`;
+            msg = `🚚 Consultando guía ${g} en Inter Rapidísimo...`;
             break;
         case 'envia':
-            // Portal oficial de Envía Colvanes
-            url = 'https://envia.co/';
-            msg = `📋 Guía ${g} copiada. Se abrió Envía (pega con Ctrl+V en el buscador).`;
+            // Consulta directa Envía con parámetro guía
+            url = `https://envia.co/rastreo?guia=${enc}`;
+            msg = `🚚 Consultando guía ${g} en Envía...`;
             break;
         case 'servientrega':
             // Portal oficial Servientrega
@@ -2855,11 +2855,6 @@ function abrirRastreoWeb(carrier, customGuia) {
             // Consulta directa TCC
             url = `https://tcc.com.co/rastreo/?guia=${enc}`;
             msg = `🚚 Consultando guía ${g} en TCC...`;
-            break;
-        case '17track':
-            // Rastreo directo automático multi-transportadora con la guía cargada
-            url = `https://t.17track.net/es#nums=${enc}`;
-            msg = `⚡ Abriendo rastreo directo automático en 17TRACK para guía ${g}...`;
             break;
         case 'google':
         default:
