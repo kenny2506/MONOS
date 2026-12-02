@@ -170,8 +170,8 @@ router.all('/tiendanube/setup', async (req, res) => {
 });
 
 // Credenciales por defecto para Tiendanube
-const DEFAULT_CLIENT_ID = process.env.TIENDANUBE_CLIENT_ID || '53974';
-const DEFAULT_CLIENT_SECRET = process.env.TIENDANUBE_CLIENT_SECRET || '4ac25607dd19ded774f9ddb76e7ffc8464e4417b1be7795f';
+const DEFAULT_CLIENT_ID = process.env.TIENDANUBE_CLIENT_ID || '55777';
+const DEFAULT_CLIENT_SECRET = process.env.TIENDANUBE_CLIENT_SECRET || '4097ebef2d693aae4af653493636aa2cf12bace226d95e7b';
 
 // Guardar temporalmente secrets de OAuth en memoria
 const oauthPendingSecrets = new Map();
@@ -221,10 +221,11 @@ router.get('/tiendanube/oauth', async (req, res) => {
     let clientId = DEFAULT_CLIENT_ID;
     let clientSecret = DEFAULT_CLIENT_SECRET;
 
-    for (const [cId, data] of oauthPendingSecrets.entries()) {
-        clientId = cId;
-        clientSecret = data.clientSecret;
-        break;
+    const entries = Array.from(oauthPendingSecrets.entries());
+    if (entries.length > 0) {
+        const [lastId, lastData] = entries[entries.length - 1];
+        clientId = lastId;
+        clientSecret = lastData.clientSecret;
     }
 
     if (!clientId || !clientSecret) {
@@ -273,7 +274,8 @@ router.get('/tiendanube/oauth', async (req, res) => {
 
         // Registrar Webhook automáticamente en Tiendanube
         const host = req.get('host');
-        const protocol = req.protocol;
+        const protoRaw = req.get('x-forwarded-proto') || req.protocol;
+        const protocol = host && !host.includes('localhost') ? 'https' : protoRaw;
         const webhookUrl = `${protocol}://${host}/api/webhooks/tiendanube?store=${store}`;
 
         try {
