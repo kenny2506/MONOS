@@ -211,12 +211,6 @@ function parseTiendanubeOrderToVentas(order, targetStore = 'monos') {
             foto = prod.image_url;
         }
 
-        // Notas del ítem
-        const itemNotes = [];
-        if (generalNote) itemNotes.push(generalNote);
-        if (prod.sku) itemNotes.push(`SKU: ${prod.sku}`);
-        if (totalProducts > 1) itemNotes.push(`Ítem ${index + 1} de ${totalProducts} (Orden #${orderNumber})`);
-
         const venta = {
             id: ventaId,
             fecha: fecha,
@@ -236,7 +230,7 @@ function parseTiendanubeOrderToVentas(order, targetStore = 'monos') {
             valor: parseFloat(prod.price) || 0,
             foto: foto,
             estado: 'pendiente',
-            observacion: itemNotes.join(' | '),
+            observacion: '',
             extra_data: {
                 tiendanube_order_id: orderId,
                 tiendanube_order_number: orderNumber,
