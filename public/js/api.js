@@ -812,10 +812,15 @@ function extraerGuiaYTransportadora(rawColJ) {
 
 async function sincronizarGuiasProveedor() {
     try {
-        const resp = await fetch('/api/proveedor-guias');
-        if (!resp.ok) return { updated: 0 };
+        const storeKey = 'google_sheets_webhook_url_' + (sessionInfo.store || 'monos');
+        const localUrl = _webhookUrl || localStorage.getItem(storeKey) || localStorage.getItem('google_sheets_webhook_url') || '';
+        const url = localUrl ? `/api/proveedor-guias?sheetUrl=${encodeURIComponent(localUrl)}` : '/api/proveedor-guias';
+        const resp = await fetch(url);
+        if (!resp.ok) return { updated: 0, error: 'HTTP ' + resp.status };
         const data = await resp.json();
-        if (!data.success || !Array.isArray(data.rows)) return { updated: 0 };
+        if (!data.success || !Array.isArray(data.rows)) {
+            return { updated: 0, error: data.skipped ? '' : (data.error || 'Sin respuesta válida de guías') };
+        }
 
         let updated = 0;
         for (const row of data.rows) {
@@ -825,7 +830,9 @@ async function sincronizarGuiasProveedor() {
             if (!colB || !guia) continue;
 
             const matches = dbVentas.filter(v => {
-                if (normSinTildes(v.cliente) !== colB) return false;
+                const vCli = normSinTildes(v.cliente);
+                const sameClient = vCli === colB || (vCli.length >= 4 && colB.length >= 4 && (vCli.includes(colB) || colB.includes(vCli)));
+                if (!sameClient) return false;
                 if (colA && v.producto && !colA.includes(normSinTildes(v.producto))) return false;
                 return !String(v.guia || '').trim();
             });
@@ -845,9 +852,9 @@ async function sincronizarGuiasProveedor() {
                 updated++;
             }
         }
-        return { updated };
+        return { updated, totalRows: data.rows.length };
     } catch (e) {
-        return { updated: 0 };
+        return { updated: 0, error: e.message };
     }
 }
 
@@ -1095,16 +1102,18 @@ async function sincronizarGoogleForms(evt) {
         await cargarDatos();
         const tnNewCount = (tnRes && tnRes.success && Array.isArray(tnRes.imported)) ? tnRes.imported.reduce((a, x) => a + (x.count || 0), 0) : 0;
         const tnMsg = (tnRes && tnRes.success) ? ` | Tiendanube: ${tnNewCount} nueva(s)` : '';
-        const guiasMsg = (guiasRes && guiasRes.updated > 0) ? ` | Guías: ${guiasRes.updated}` : '';
+        const guiasMsg = guiasRes && guiasRes.error
+            ? ` | Guías: ${guiasRes.error}`
+            : (guiasRes && typeof guiasRes.totalRows === 'number' ? ` | Guías: ${guiasRes.updated} act. (${guiasRes.totalRows} leídas)` : '');
         showToast(`¡Sincronización completada! ${creados} venta(s) de Forms/Sheets${tnMsg}${guiasMsg}.`);
     } catch (err) {
         console.error('Error sincronizando Google Forms:', err);
         const [tnRes, guiasRes] = await Promise.all([syncTiendanubePromise, syncGuiasPromise]);
-        if ((tnRes && tnRes.success) || (guiasRes && guiasRes.updated > 0)) {
+        if ((tnRes && tnRes.success) || (guiasRes && guiasRes.updated > 0) || (guiasRes && guiasRes.error)) {
             await cargarDatos();
             const tnNewCount = (tnRes && Array.isArray(tnRes.imported)) ? tnRes.imported.reduce((a, x) => a + (x.count || 0), 0) : 0;
-            const gCount = guiasRes ? guiasRes.updated : 0;
-            showToast(`Sincronizado: Tiendanube (${tnNewCount} nueva(s)) | Guías (${gCount} actualizada(s)).`);
+            const gMsg = guiasRes && guiasRes.error ? guiasRes.error : `${guiasRes ? guiasRes.updated : 0} actualizada(s)`;
+            showToast(`Sincronizado: Tiendanube (${tnNewCount} nueva(s)) | Guías (${gMsg}).`);
         } else {
             showToast('Error al procesar el archivo de Google Forms');
         }
