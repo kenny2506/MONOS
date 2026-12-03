@@ -798,8 +798,6 @@ async function enviarProveedor(evt) {
 function extraerGuiaYTransportadora(rawColJ) {
     const raw = String(rawColJ || '').trim();
     if (!raw) return { guia: '', transportadora: '' };
-    const match = raw.match(/\d{6,}/);
-    const guia = match ? match[0] : raw.split(/\s+/)[0];
     const norm = normSinTildes(raw);
     let transportadora = '';
     if (norm.includes('envia')) transportadora = 'envia';
@@ -807,6 +805,10 @@ function extraerGuiaYTransportadora(rawColJ) {
     else if (norm.includes('servientrega')) transportadora = 'servientrega';
     else if (norm.includes('coordinadora')) transportadora = 'coordinadora';
     else if (norm.includes('tcc')) transportadora = 'tcc';
+
+    // Solo números de guía (ignora letras y palabras como ENVIA)
+    const digitsMatch = raw.replace(/[\s\-]+/g, '').match(/\d{5,}/);
+    const guia = digitsMatch ? digitsMatch[0] : '';
     return { guia, transportadora };
 }
 
@@ -834,7 +836,8 @@ async function sincronizarGuiasProveedor() {
                 const sameClient = vCli === colB || (vCli.length >= 4 && colB.length >= 4 && (vCli.includes(colB) || colB.includes(vCli)));
                 if (!sameClient) return false;
                 if (colA && v.producto && !colA.includes(normSinTildes(v.producto))) return false;
-                return !String(v.guia || '').trim();
+                const curGuia = String(v.guia || '').trim();
+                return !curGuia || /[a-zA-Z]/.test(curGuia);
             });
 
             for (const v of matches) {
