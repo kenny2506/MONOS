@@ -203,6 +203,31 @@ router.post('/enviar-proveedor', isAuthenticated, async (req, res) => {
     }
 });
 
+// GET /api/proveedor-guias — Lee las guías de la columna J del Google Sheet del proveedor vía Apps Script (doGet)
+router.get('/proveedor-guias', isAuthenticated, async (req, res) => {
+    const store = req.session.user.store;
+    const storeData = getStoreData(store);
+    const targetUrl = (storeData.webhookUrl || '').trim();
+    if (!targetUrl) {
+        return res.json({ success: false, skipped: true, error: 'No hay URL de Google Sheet de proveedor configurada' });
+    }
+
+    try {
+        const resp = await fetch(targetUrl, { method: 'GET', redirect: 'follow' });
+        const text = await resp.text();
+        let data;
+        try {
+            data = JSON.parse(text);
+        } catch (parseErr) {
+            return res.json({ success: false, error: 'El Apps Script aún no tiene doGet(e) configurado para devolver JSON' });
+        }
+        res.json({ success: true, rows: Array.isArray(data.rows) ? data.rows : [] });
+    } catch (err) {
+        console.error('Error leyendo guías del proveedor:', err);
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
 // ── RUTAS WHATSAPP (BAILEYS) ────────────────────────────────────────────────
 // GET /api/whatsapp/status
 router.get('/whatsapp/status', isAuthenticated, async (req, res) => {
