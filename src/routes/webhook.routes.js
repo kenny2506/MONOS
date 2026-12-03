@@ -380,7 +380,7 @@ router.post('/tiendanube', async (req, res) => {
                     message: `Orden #${fullOrder.number || orderId} ignorada por estar cancelada.`
                 });
             }
-            const savedVentas = await processAndSaveOrder(fullOrder, targetStore);
+            const savedVentas = await processAndSaveOrder(fullOrder, targetStore, { skipExisting: true });
 
             return res.status(200).json({
                 success: true,
@@ -409,7 +409,7 @@ router.post('/tiendanube', async (req, res) => {
                 });
             }
 
-            const savedVentas = await processAndSaveOrder(orderData, targetStore);
+            const savedVentas = await processAndSaveOrder(orderData, targetStore, { skipExisting: true });
             return res.status(200).json({
                 success: true,
                 message: `Orden #${orderData.number || orderData.id} procesada exitosamente en Monos`,

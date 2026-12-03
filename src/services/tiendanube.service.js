@@ -290,7 +290,11 @@ async function processAndSaveOrder(order, targetStore = 'monos', options = {}) {
     const savedRecords = [];
 
     for (const venta of ventas) {
-        const existingIdx = storeData.ventas.findIndex(v => String(v.id) === String(venta.id));
+        const tnOrderId = venta.extra_data && venta.extra_data.tiendanube_order_id;
+        const existingIdx = storeData.ventas.findIndex(v =>
+            String(v.id) === String(venta.id) ||
+            (tnOrderId && v.extra_data && String(v.extra_data.tiendanube_order_id) === String(tnOrderId) && normStr(v.producto) === normStr(venta.producto))
+        );
 
         if (skipExisting) {
             if (existingIdx >= 0) continue;
@@ -308,15 +312,26 @@ async function processAndSaveOrder(order, targetStore = 'monos', options = {}) {
         }
 
         if (existingIdx >= 0) {
-            storeData.ventas[existingIdx] = venta;
-            console.log(`[Tiendanube Service] Actualizada venta existente: ${venta.id} (${venta.producto})`);
+            const prev = storeData.ventas[existingIdx];
+            const preservedEstado = (prev.estado && prev.estado !== 'Sin enviar') ? prev.estado : venta.estado;
+            const merged = {
+                ...venta,
+                estado: preservedEstado,
+                guia: prev.guia || venta.guia,
+                transportadora: prev.transportadora || venta.transportadora,
+                costo: (Number(prev.costo) > 0) ? prev.costo : venta.costo,
+                emailLogs: prev.emailLogs || venta.emailLogs
+            };
+            storeData.ventas[existingIdx] = merged;
+            saveDB(store, 'venta', merged);
+            savedRecords.push(merged);
+            console.log(`[Tiendanube Service] Actualizada venta existente preservando estado (${preservedEstado}): ${venta.id}`);
         } else {
             storeData.ventas.unshift(venta);
+            saveDB(store, 'venta', venta);
+            savedRecords.push(venta);
             console.log(`[Tiendanube Service] Registrada nueva venta: ${venta.id} (${venta.producto})`);
         }
-
-        saveDB(store, 'venta', venta);
-        savedRecords.push(venta);
     }
 
     return savedRecords;
