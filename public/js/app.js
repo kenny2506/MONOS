@@ -2997,6 +2997,7 @@ function abrirRastreoWeb(carrier, customGuia) {
     // Copiar al portapapeles automáticamente por comodidad
     if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(g).catch(() => {});
+    }
 
     let url = '';
     const enc = encodeURIComponent(g);
@@ -3064,6 +3065,7 @@ async function cambiarTransportadoraModal(nuevaTransp) {
                 console.warn('Error guardando transportadora:', err);
             }
         }
+    }
 }
 
 function enviarGuiaWhatsAppModal() {
@@ -3098,6 +3100,7 @@ function enviarGuiaWhatsAppModal() {
         } else {
             prompt('Sin teléfono registrado. Copia el mensaje:', mensaje);
         }
+    }
 }
 
 // Auto-detectar transportadora en el formulario al escribir guía
