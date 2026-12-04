@@ -186,6 +186,13 @@
                 onclick="enviarProveedor(event)" oncontextmenu="enviarProveedor(event)"><i data-lucide="package"></i>
                 Enviar a proveedor</button>
         </div>
+        <div id="mobileStatusFilterBar" class="mobile-status-chips">
+            <button type="button" data-status="" onclick="setMobileStatusFilter('')" class="vm-chip active">Todos (<span id="mCountAll">0</span>)</button>
+            <button type="button" data-status="pendiente" onclick="setMobileStatusFilter('pendiente')" class="vm-chip">Pendiente (<span id="mCountPendiente">0</span>)</button>
+            <button type="button" data-status="enviado" onclick="setMobileStatusFilter('enviado')" class="vm-chip">Enviado (<span id="mCountEnviado">0</span>)</button>
+            <button type="button" data-status="entregado" onclick="setMobileStatusFilter('entregado')" class="vm-chip">Entregado (<span id="mCountEntregado">0</span>)</button>
+            <button type="button" data-status="cambio" onclick="setMobileStatusFilter('cambio')" class="vm-chip">Cambio (<span id="mCountCambio">0</span>)</button>
+        </div>
         <div class="table-window">
             <table>
                 <thead>
@@ -202,6 +209,7 @@
                 <tbody id="tbody"></tbody>
             </table>
         </div>
+        <div id="mobileSalesContainer" class="mobile-sales-only"></div>
     </div>
     </main>
     </section>

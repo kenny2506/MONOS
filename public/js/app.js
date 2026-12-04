@@ -100,6 +100,7 @@ function applyTheme(t) {
     if (themeBtnDesktop) {
         themeBtnDesktop.innerHTML = t === 'dark' ? '<i data-lucide="sun"></i>' : '<i data-lucide="moon"></i>';
     }
+
     if (window.lucide) window.lucide.createIcons();
 }
 
@@ -1334,6 +1335,7 @@ function prepararEdicion(id) {
     if (modalTitle) modalTitle.textContent = 'Editar Venta';
 
     if (typeof openVentaModal === 'function') openVentaModal();
+
     if (window.lucide) window.lucide.createIcons();
 }
 
@@ -1501,6 +1503,121 @@ async function handleVentaSubmit(e) {
 }
 
 // --- TABLA Y EDICIÓN VENTAS ---
+let mobileStatusFilter = '';
+const expandedMobileCards = new Set();
+
+function setMobileStatusFilter(status) {
+    mobileStatusFilter = status || '';
+    document.querySelectorAll('#mobileStatusFilterBar .vm-chip').forEach(btn => {
+        btn.classList.toggle('active', (btn.dataset.status || '') === mobileStatusFilter);
+    });
+    refrescar();
+}
+
+function toggleMobileCard(event, id) {
+    if (event.target.closest('input, select, button, a')) return;
+    const key = String(id);
+    const card = event.currentTarget;
+    if (expandedMobileCards.has(key)) {
+        expandedMobileCards.delete(key);
+        card.classList.remove('expanded');
+    } else {
+        expandedMobileCards.add(key);
+        card.classList.add('expanded');
+    }
+    const toggleTxt = card.querySelector('.vm-toggle-txt');
+    if (toggleTxt) toggleTxt.textContent = expandedMobileCards.has(key) ? 'Ocultar ▴' : 'Ver más ▾';
+}
+
+function syncMobileCheck(id, checked) {
+    const deskChk = document.querySelector(`.proveedor-checkbox[value="${CSS.escape(String(id))}"]`);
+    if (deskChk) {
+        deskChk.checked = checked;
+        if (typeof deskChk.onchange === 'function') deskChk.onchange();
+    }
+}
+
+function renderMobileSalesCards(filtrados, baseList) {
+    const container = document.getElementById('mobileSalesContainer');
+    if (!container) return;
+
+    const counts = { all: baseList.length, pendiente: 0, enviado: 0, entregado: 0, cambio: 0 };
+    baseList.forEach(v => {
+        const st = (!v.estado || v.estado === 'Sin enviar') ? 'pendiente' : v.estado.toLowerCase();
+        if (counts[st] !== undefined) counts[st]++;
+    });
+    const setTxt = (elId, val) => { const el = document.getElementById(elId); if (el) el.textContent = val; };
+    setTxt('mCountAll', counts.all);
+    setTxt('mCountPendiente', counts.pendiente);
+    setTxt('mCountEnviado', counts.enviado);
+    setTxt('mCountEntregado', counts.entregado);
+    setTxt('mCountCambio', counts.cambio);
+
+    if (!filtrados.length) {
+        container.innerHTML = `<div class="vm-card" style="text-align:center; padding:24px; color:var(--text-muted); font-size:12px;">No hay pedidos para mostrar</div>`;
+        return;
+    }
+
+    container.innerHTML = filtrados.map(v => {
+        const key = String(v.id);
+        const isOpen = expandedMobileCards.has(key);
+        const st = (!v.estado || v.estado === 'Sin enviar') ? 'pendiente' : v.estado.toLowerCase();
+        const util = (parseFloat(v.valor) || 0) - (parseFloat(v.costo) || 0);
+        const fechaFmt = v.fecha ? v.fecha.split('-').reverse().join('/') : '';
+        const carrier = v.transportadora || (v.extra_data && v.extra_data.transportadora) || '';
+        const hasObs = Boolean(v.observacion && v.observacion.trim());
+
+        return `
+        <article class="vm-card ${isOpen ? 'expanded' : ''} ${st === 'cambio' ? 'row-cambio' : ''}" onclick="toggleMobileCard(event, '${escapeAttr(v.id)}')">
+            <div class="vm-card-top">
+                <input type="checkbox" style="width:16px; height:16px; accent-color:var(--primary); cursor:pointer;" onchange="syncMobileCheck('${escapeAttr(v.id)}', this.checked)">
+                <img src="${v.foto}" class="vm-thumb" onclick="previewImg(this.src)">
+                <div class="vm-main-info">
+                    <div class="vm-title">${escapeAttr(v.producto || 'Sin producto')} <span class="vm-talla">(${escapeAttr(v.talla || 'Única')})</span></div>
+                    <div class="vm-client">${escapeAttr(v.cliente || 'Sin cliente')}</div>
+                    <div class="vm-meta-row">
+                        <span class="vm-plat-badge">${escapeAttr(v.plataforma || '-')}</span>
+                        <span class="vm-city">• ${escapeAttr(v.ciudad || '-')}</span>
+                        ${hasObs ? `<span class="vm-obs-pill">⚠️ Obs</span>` : ''}
+                    </div>
+                </div>
+                <div class="vm-right-col">
+                    <span class="vm-profit">$${util.toLocaleString()}</span>
+                    <span class="vm-toggle-txt">${isOpen ? 'Ocultar ▴' : 'Ver más ▾'}</span>
+                </div>
+            </div>
+
+            <div class="vm-card-bottom">
+                <div class="vm-bottom-left">
+                    <select class="status-select st-${st}" onchange="cambiarEstado('${v.id}', this.value)">
+                        <option value="pendiente" ${st === 'pendiente' ? 'selected' : ''}>Pendiente</option>
+                        <option value="enviado" ${st === 'enviado' ? 'selected' : ''}>Enviado</option>
+                        <option value="entregado" ${st === 'entregado' ? 'selected' : ''}>Entregado</option>
+                        <option value="cambio" ${st === 'cambio' ? 'selected' : ''}>Cambio</option>
+                    </select>
+                    <span class="vm-ship-pill">Envío: ${escapeAttr(v.envio || 'Pago')}</span>
+                </div>
+                <div class="vm-bottom-actions">
+                    <button type="button" class="action-btn" onclick="prepararEdicion('${v.id}')" title="Editar"><i data-lucide="pencil" class="lucide-sm"></i></button>
+                    <button type="button" class="action-btn btn-delete" onclick="eliminarVenta('${v.id}')" title="Eliminar"><i data-lucide="trash-2" class="lucide-sm"></i></button>
+                </div>
+            </div>
+
+            <div class="vm-accordion">
+                <div class="vm-accordion-inner">
+                    <div class="vm-details">
+                        ${hasObs ? `<div style="padding:5px 8px; border-radius:6px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:#ef4444; font-weight:700;">⚠️ Obs: ${escapeAttr(v.observacion)}</div>` : ''}
+                        <div><strong>Fecha:</strong> ${fechaFmt || '-'} &nbsp;•&nbsp; <strong>Doc:</strong> ${escapeAttr(v.cedula || 'S/N')}</div>
+                        <div>${formatPhoneWhatsApp(v.telefono, v.cliente)} ${v.email ? `• <a href="javascript:void(0)" onclick="openEmailModal('${v.email.replace(/'/g, "\\'")}', '${(v.cliente || '').replace(/'/g, "\\'")}', '${v.id}')" style="color:var(--primary); font-weight:700;">${escapeAttr(v.email)}</a>` : ''}</div>
+                        <div><strong>Dirección:</strong> ${escapeAttr(v.direccion || 'Sin dirección')} (${escapeAttr(v.ciudad || '')}, ${escapeAttr(v.pais || 'Colombia')})</div>
+                        ${v.guia ? `<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;"><button type="button" onclick="ejecutarRastreo('${escapeAttr(v.guia)}', '${escapeAttr(carrier)}', '${escapeAttr(v.cliente || '')}', '${escapeAttr(v.telefono || '')}', '${escapeAttr(v.producto || '')}', '${v.id}')" class="guia-tracking-pill"><i data-lucide="truck" class="lucide-sm"></i> Guía: <strong>${escapeAttr(v.guia)}</strong> ${carrier ? `<span class="guia-carrier-tag">${getCarrierTag(carrier)} ↗</span>` : `<span style="font-size:10px; opacity:0.85; margin-left:3px;">(Rastrear ↗)</span>`}</button><button type="button" onclick="abrirModalRastreo('${escapeAttr(v.guia)}', '${escapeAttr(v.cliente || '')}', '${escapeAttr(v.telefono || '')}', '${escapeAttr(v.producto || '')}', '${escapeAttr(carrier)}', '${v.id}'); event.stopPropagation();" class="guia-more-btn" title="Opciones de rastreo"><i data-lucide="more-horizontal" style="width:13px; height:13px;"></i></button></div>` : ''}
+                    </div>
+                </div>
+            </div>
+        </article>`;
+    }).join('');
+}
+
 function refrescar() {
     const searchInput = document.getElementById('search');
     const q = normalizar(searchInput ? searchInput.value : '');
@@ -1509,11 +1626,14 @@ function refrescar() {
         if (a.estado !== 'cambio' && b.estado === 'cambio') return 1;
         return new Date(b.fecha) - new Date(a.fecha) || b.id - a.id;
     });
-    const filtrados = sorted.filter(v => {
+    const baseFiltrados = sorted.filter(v => {
         const estadoBusq = (!v.estado || v.estado === 'Sin enviar') ? 'pendiente' : v.estado;
         const fullSearchString = `${v.producto || ''} ${v.cliente || ''} ${v.ciudad || ''} ${estadoBusq} ${v.cedula || ''} ${v.email || ''} ${v.telefono || ''} ${v.pais || ''} ${v.plataforma || ''} ${v.direccion || ''} ${v.talla || ''} ${v.guia || ''} ${v.observacion || ''}`;
         return normalizar(fullSearchString).includes(normalizar(q));
     });
+    const filtrados = mobileStatusFilter
+        ? baseFiltrados.filter(v => ((!v.estado || v.estado === 'Sin enviar') ? 'pendiente' : v.estado.toLowerCase()) === mobileStatusFilter)
+        : baseFiltrados;
 
     const clientDateCounts = {};
     dbVentas.forEach(v => {
@@ -1574,6 +1694,8 @@ function refrescar() {
         `;
     }).join('');
 
+
+    renderMobileSalesCards(filtrados, baseFiltrados);
     if (window.lucide) window.lucide.createIcons();
 
     const getUniqueOrdersCount = (list) => {
@@ -2152,6 +2274,7 @@ document.addEventListener('DOMContentLoaded', () => {
     cargarDatos();
     initInactivityTimeout(30); // Cierre automático por inactividad a los 30 minutos
     applyTheme(localStorage.getItem('monos_theme') || 'light');
+
     if (window.lucide) window.lucide.createIcons();
 
     const themeBtn = document.getElementById('themeBtn');
@@ -2321,6 +2444,7 @@ async function openEmailModal(email, clienteName, ventaId) {
     switchEmailTab('edit');
 
     modal.style.display = 'flex';
+
     if (window.lucide) window.lucide.createIcons();
 }
 
@@ -2591,6 +2715,7 @@ async function openSmtpConfigModal() {
     selectSmtpProvider(providerToSelect);
     document.getElementById('smtpStatusMsg').textContent = '';
     modal.style.display = 'flex';
+
     if (window.lucide) window.lucide.createIcons();
 }
 
@@ -2791,7 +2916,8 @@ function abrirModalRastreo(guia, cliente, telefono, producto, transportadora = '
 
     if (modal) {
         modal.style.display = 'flex';
-        if (window.lucide) window.lucide.createIcons();
+
+    if (window.lucide) window.lucide.createIcons();
     }
 }
 

@@ -2832,3 +2832,256 @@ select.sm-input {
     border-color: #10b981;
     background: var(--card);
 }
+
+/* ============================================================
+   VISTA MÓVIL COMPACTA (GESTIÓN) — SIN AFECTAR ESCRITORIO
+   ============================================================ */
+.mobile-sales-only,
+.mobile-status-chips {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    #view-ventas .table-window {
+        display: none !important;
+    }
+
+    #view-ventas .stats-row {
+        gap: 8px !important;
+        margin-bottom: 12px !important;
+    }
+
+    #view-ventas .stats-row .glass-card {
+        padding: 10px 6px !important;
+        border-radius: 14px !important;
+    }
+
+    #view-ventas .stats-row #topP,
+    #view-ventas .stats-row #topC {
+        font-size: 12px !important;
+        line-height: 1.25;
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    #view-ventas .stats-row #topT {
+        font-size: 14px !important;
+    }
+
+    .mobile-status-chips {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        overflow-x: auto;
+        padding: 2px 0 8px 0;
+        margin-bottom: 4px;
+        scrollbar-width: none;
+    }
+    .mobile-status-chips::-webkit-scrollbar {
+        display: none;
+    }
+
+    .vm-chip {
+        padding: 5px 10px;
+        border-radius: 9px;
+        font-size: 11px;
+        font-weight: 700;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text-muted);
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .vm-chip.active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #ffffff;
+    }
+
+    .mobile-sales-only {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .vm-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 10px;
+        transition: border-color 0.2s ease, background 0.2s ease;
+        cursor: pointer;
+    }
+    .vm-card.expanded {
+        border-color: rgba(99, 102, 241, 0.55);
+    }
+    .vm-card.row-cambio {
+        border-color: rgba(244, 63, 94, 0.55);
+    }
+
+    .vm-card-top {
+        display: grid;
+        grid-template-columns: 18px 42px 1fr auto;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .vm-thumb {
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+        object-fit: cover;
+        border: 1px solid var(--border);
+        flex-shrink: 0;
+    }
+
+    .vm-main-info {
+        min-width: 0;
+    }
+    .vm-title {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--text-main);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.25;
+    }
+    .vm-title .vm-talla {
+        color: var(--primary);
+        font-weight: 800;
+    }
+    .vm-client {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 2px;
+    }
+    .vm-meta-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 4px;
+    }
+    .vm-plat-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 1px 6px;
+        border-radius: 5px;
+        font-size: 10px;
+        font-weight: 700;
+        border: 1px solid rgba(99, 102, 241, 0.35);
+        background: rgba(99, 102, 241, 0.12);
+        color: var(--primary);
+    }
+    .vm-city {
+        font-size: 10.5px;
+        color: var(--text-muted);
+    }
+    .vm-obs-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: rgba(245, 158, 11, 0.15);
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        color: #f59e0b;
+        font-size: 9.5px;
+        font-weight: 700;
+    }
+
+    .vm-right-col {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        justify-content: space-between;
+        align-self: stretch;
+        padding: 2px 0;
+        gap: 4px;
+    }
+    .vm-profit {
+        font-size: 12.5px;
+        font-weight: 800;
+        color: var(--success);
+        white-space: nowrap;
+    }
+    .vm-toggle-txt {
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--text-muted);
+        white-space: nowrap;
+    }
+    .vm-card.expanded .vm-toggle-txt {
+        color: var(--primary);
+    }
+
+    .vm-card-bottom {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+    }
+    .vm-bottom-left {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        flex-wrap: wrap;
+    }
+    .vm-ship-pill {
+        font-size: 10px;
+        font-weight: 700;
+        padding: 4px 7px;
+        border-radius: 7px;
+        background: rgba(139, 92, 246, 0.12);
+        border: 1px solid rgba(139, 92, 246, 0.28);
+        color: var(--primary);
+        white-space: nowrap;
+    }
+    .vm-bottom-actions {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
+    }
+    .vm-bottom-actions .action-btn {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+    }
+
+    .vm-accordion {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows 0.22s ease-out;
+    }
+    .vm-card.expanded .vm-accordion {
+        grid-template-rows: 1fr;
+    }
+    .vm-accordion-inner {
+        overflow: hidden;
+    }
+    .vm-details {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px dashed var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 11px;
+        color: var(--text-muted);
+    }
+    .vm-details strong {
+        color: var(--text-main);
+    }
+}
