@@ -2953,8 +2953,14 @@ select.sm-input {
         background: rgba(99, 102, 241, 0.14) !important;
         box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.35);
     }
+    .vm-card.multiple-items {
+        background: rgba(245, 158, 11, 0.08);
+        border-color: rgba(245, 158, 11, 0.4);
+        border-left: 3px solid #f59e0b;
+    }
     .vm-card.row-cambio {
-        border-color: rgba(244, 63, 94, 0.55);
+        background: rgba(239, 68, 68, 0.14);
+        border-color: rgba(239, 68, 68, 0.45);
     }
 
     .vm-card-top {

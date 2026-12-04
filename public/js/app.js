@@ -1578,7 +1578,7 @@ function syncMobileCheck(id, checked) {
     }
 }
 
-function renderMobileSalesCards(filtrados, baseList) {
+function renderMobileSalesCards(filtrados, baseList, clientDateCounts = {}) {
     const container = document.getElementById('mobileSalesContainer');
     if (!container) return;
 
@@ -1609,9 +1609,13 @@ function renderMobileSalesCards(filtrados, baseList) {
         const hasObs = Boolean(v.observacion && v.observacion.trim());
 
         const isSel = selectedMobileCards.has(key);
+        const clientKey = v.cliente ? v.cliente.toLowerCase().trim() : '';
+        const dateKey = v.fecha || '';
+        const hasMultiple = Boolean(clientKey && dateKey && clientDateCounts[`${clientKey}_${dateKey}`] > 1);
+        const multiClass = st === 'cambio' ? 'row-cambio' : (hasMultiple ? 'multiple-items' : '');
 
         return `
-        <article class="vm-card ${isOpen ? 'expanded' : ''} ${isSel ? 'vm-selected' : ''} ${st === 'cambio' ? 'row-cambio' : ''}" onclick="toggleMobileCard(event, '${escapeAttr(v.id)}')" ontouchstart="startMobileLongPress(event, '${escapeAttr(v.id)}')" ontouchmove="cancelMobileLongPress()" ontouchend="cancelMobileLongPress()" ontouchcancel="cancelMobileLongPress()" oncontextmenu="event.preventDefault();">
+        <article class="vm-card ${isOpen ? 'expanded' : ''} ${isSel ? 'vm-selected' : ''} ${multiClass}" onclick="toggleMobileCard(event, '${escapeAttr(v.id)}')" ontouchstart="startMobileLongPress(event, '${escapeAttr(v.id)}')" ontouchmove="cancelMobileLongPress()" ontouchend="cancelMobileLongPress()" ontouchcancel="cancelMobileLongPress()" oncontextmenu="event.preventDefault();">
             <div class="vm-card-top">
                 <img src="${v.foto}" class="vm-thumb" onclick="previewImg(this.src)">
                 <div class="vm-main-info">
@@ -1738,7 +1742,7 @@ function refrescar() {
     }).join('');
 
 
-    renderMobileSalesCards(filtrados, baseFiltrados);
+        renderMobileSalesCards(filtrados, baseFiltrados, clientDateCounts);
     if (window.lucide) window.lucide.createIcons();
 
     const getUniqueOrdersCount = (list) => {
@@ -2993,7 +2997,6 @@ function abrirRastreoWeb(carrier, customGuia) {
     // Copiar al portapapeles automáticamente por comodidad
     if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(g).catch(() => {});
-    }
 
     let url = '';
     const enc = encodeURIComponent(g);
@@ -3061,7 +3064,6 @@ async function cambiarTransportadoraModal(nuevaTransp) {
                 console.warn('Error guardando transportadora:', err);
             }
         }
-    }
 }
 
 function enviarGuiaWhatsAppModal() {
@@ -3096,7 +3098,6 @@ function enviarGuiaWhatsAppModal() {
         } else {
             prompt('Sin teléfono registrado. Copia el mensaje:', mensaje);
         }
-    }
 }
 
 // Auto-detectar transportadora en el formulario al escribir guía
