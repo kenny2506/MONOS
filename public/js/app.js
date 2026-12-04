@@ -1667,8 +1667,7 @@ function refrescar() {
         if (a.estado !== 'cambio' && b.estado === 'cambio') return 1;
         return new Date(b.fecha) - new Date(a.fecha) || b.id - a.id;
     });
-    const filtrados = sorted.filter(v => {
-        const baseFiltrados = sorted.filter(v => {
+    const baseFiltrados = sorted.filter(v => {
             const estadoBusq = (!v.estado || v.estado === 'Sin enviar') ? 'pendiente' : v.estado;
             const fullSearchString = `${v.producto || ''} ${v.cliente || ''} ${v.ciudad || ''} ${estadoBusq} ${v.cedula || ''} ${v.email || ''} ${v.telefono || ''} ${v.pais || ''} ${v.plataforma || ''} ${v.direccion || ''} ${v.talla || ''} ${v.guia || ''} ${v.observacion || ''}`;
             return normalizar(fullSearchString).includes(normalizar(q));
