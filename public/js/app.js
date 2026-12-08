@@ -1804,10 +1804,11 @@ function renderMobileSalesCards(groups, baseList) {
                 </button>
             </div>
             <article class="vm-card ${isOpen ? 'expanded' : ''} ${isSel ? 'vm-selected' : ''} ${multiClass}" onclick="toggleMobileCard(event, '${escapeAttr(idsCsv)}', '${key}')" ontouchstart="vmSwipeStart(event, '${escapeAttr(idsCsv)}')" ontouchmove="vmSwipeMove(event)" ontouchend="vmSwipeEnd()" ontouchcancel="vmSwipeEnd()" oncontextmenu="event.preventDefault();">
+                ${items.length > 1 ? `<span class="vm-top-left-badge">${items.length} prendas</span>` : ''}
                 <div class="vm-card-top">
                     <img src="${v.foto}" class="vm-thumb" onclick="previewImg(this.src)">
                     <div class="vm-main-info">
-                        <div class="vm-title">${escapeAttr(v.producto || 'Sin producto')} <span class="vm-talla">(${escapeAttr(v.talla || 'Única')})</span> ${items.length > 1 ? `<span class="multi-garment-bubble">${items.length} prendas</span>` : ''}</div>
+                        <div class="vm-title">${escapeAttr(v.producto || 'Sin producto')} <span class="vm-talla">(${escapeAttr(v.talla || 'Única')})</span></div>
                         <div class="vm-client">${escapeAttr(v.cliente || 'Sin cliente')}</div>
                         <div class="vm-meta-row">
                             <span class="vm-plat-badge">${escapeAttr(v.plataforma || '-')}</span>
@@ -2544,7 +2545,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initBranding();
     cargarDatos();
     initInactivityTimeout(30); // Cierre automático por inactividad a los 30 minutos
-    applyTheme(localStorage.getItem('monos_theme') || 'light');
+    applyTheme(localStorage.getItem('monos_theme') || 'dark');
 
     if (window.lucide) window.lucide.createIcons();
 
