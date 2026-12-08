@@ -2834,11 +2834,61 @@ select.sm-input {
 }
 
 /* ============================================================
-   VISTA MÓVIL COMPACTA (GESTIÓN) — SIN AFECTAR ESCRITORIO
+   FILTROS RÁPIDOS DE ESTADO + BURBUJA MULTI-PRENDA + SWIPE MÓVIL
    ============================================================ */
-.mobile-sales-only,
-.mobile-status-chips {
+.mobile-sales-only {
     display: none;
+}
+
+.mobile-status-chips {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 2px 0 10px 0;
+    margin-bottom: 6px;
+}
+
+.vm-chip {
+    padding: 6px 12px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.vm-chip.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+}
+
+.multi-garment-bubble {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    background: rgba(245, 158, 11, 0.18);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #f59e0b;
+    cursor: pointer;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+tr.group-child-row td {
+    background: rgba(245, 158, 11, 0.04) !important;
+    font-size: 12px;
+    padding-top: 8px;
+    padding-bottom: 8px;
 }
 
 @media (max-width: 768px) {
@@ -2895,9 +2945,7 @@ select.sm-input {
     }
 
     .mobile-status-chips {
-        display: flex;
-        align-items: center;
-        gap: 6px;
+        flex-wrap: nowrap;
         overflow-x: auto;
         padding: 2px 0 8px 0;
         margin-bottom: 4px;
@@ -2909,21 +2957,6 @@ select.sm-input {
 
     .vm-chip {
         padding: 5px 10px;
-        border-radius: 9px;
-        font-size: 11px;
-        font-weight: 700;
-        border: 1px solid var(--border);
-        background: var(--bg);
-        color: var(--text-muted);
-        white-space: nowrap;
-        flex-shrink: 0;
-        cursor: pointer;
-        transition: all 0.15s ease;
-    }
-    .vm-chip.active {
-        background: var(--primary);
-        border-color: var(--primary);
-        color: #ffffff;
     }
 
     .mobile-sales-only {
@@ -2932,14 +2965,58 @@ select.sm-input {
         gap: 8px;
     }
 
+    .vm-swipe-wrap {
+        position: relative;
+        overflow: hidden;
+        border-radius: 16px;
+        max-width: 100%;
+    }
+
+    .vm-swipe-actions-left,
+    .vm-swipe-actions-right {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        display: flex;
+        align-items: stretch;
+        z-index: 1;
+    }
+    .vm-swipe-actions-left {
+        left: 0;
+    }
+    .vm-swipe-actions-right {
+        right: 0;
+    }
+
+    .vm-swipe-btn {
+        border: none;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 800;
+        padding: 0 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        cursor: pointer;
+        min-width: 62px;
+    }
+    .vm-swipe-btn.edit { background: #4f46e5; }
+    .vm-swipe-btn.delete { background: #e11d48; }
+    .vm-swipe-btn.provider { background: #059669; min-width: 112px; }
+
     .vm-card {
+        position: relative;
+        z-index: 2;
+        will-change: transform;
+        transition: transform 0.22s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
         background: var(--card);
         border: 1px solid var(--border);
         border-radius: 16px;
         padding: 10px;
         max-width: 100%;
         box-sizing: border-box;
-        transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
         cursor: pointer;
         user-select: none;
         -webkit-user-select: none;
@@ -3096,10 +3173,7 @@ select.sm-input {
         white-space: nowrap;
     }
     .vm-bottom-actions {
-        display: flex;
-        align-items: center;
-        gap: 5px;
-        flex-shrink: 0;
+        display: none !important;
     }
     .vm-bottom-actions .action-btn {
         width: 28px;

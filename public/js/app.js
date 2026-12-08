@@ -711,14 +711,12 @@ function renderModalItems() {
                 <div style="display:flex; align-items:center; gap:8px;">
                     <!-- Switch Categoría -->
                     <div style="display:inline-flex; padding:2px; border-radius:10px; background:var(--sm-switch-bg); border:1px solid var(--sm-switch-border);">
-                        <button type="button" onclick="changeItemType(${item.id}, 'ropa')" style="padding:4px 10px; border-radius:7px; border:none; font-size:11px; font-weight:700; cursor:pointer; transition:all 0.15s ease; ${
-                            isRopa ? 'background:#4f46e5; color:#ffffff; box-shadow:0 1px 4px rgba(79, 70, 229, 0.4);' : 'background:transparent; color:var(--sm-text-muted);'
-                        }">
+                        <button type="button" onclick="changeItemType(${item.id}, 'ropa')" style="padding:4px 10px; border-radius:7px; border:none; font-size:11px; font-weight:700; cursor:pointer; transition:all 0.15s ease; ${isRopa ? 'background:#4f46e5; color:#ffffff; box-shadow:0 1px 4px rgba(79, 70, 229, 0.4);' : 'background:transparent; color:var(--sm-text-muted);'
+            }">
                             ${cfg.cat1}
                         </button>
-                        <button type="button" onclick="changeItemType(${item.id}, 'accesorio')" style="padding:4px 10px; border-radius:7px; border:none; font-size:11px; font-weight:700; cursor:pointer; transition:all 0.15s ease; ${
-                            !isRopa ? 'background:#0891b2; color:#ffffff; box-shadow:0 1px 4px rgba(8, 145, 178, 0.4);' : 'background:transparent; color:var(--sm-text-muted);'
-                        }">
+                        <button type="button" onclick="changeItemType(${item.id}, 'accesorio')" style="padding:4px 10px; border-radius:7px; border:none; font-size:11px; font-weight:700; cursor:pointer; transition:all 0.15s ease; ${!isRopa ? 'background:#0891b2; color:#ffffff; box-shadow:0 1px 4px rgba(8, 145, 178, 0.4);' : 'background:transparent; color:var(--sm-text-muted);'
+            }">
                             ${cfg.cat2}
                         </button>
                     </div>
@@ -1547,18 +1545,22 @@ function cancelMobileLongPress() {
     }
 }
 
-function toggleMobileCard(event, id) {
+function toggleMobileCard(event, idsCsv, primaryKey) {
     if (event.target.closest('input, select, button, a')) return;
     if (_mobileLongPressJustFired) {
         _mobileLongPressJustFired = false;
         return;
     }
     const card = event.currentTarget;
-    if (selectedMobileCards.size > 0) {
-        toggleMobileSelection(id, card);
+    if ((card.style.transform || '').includes('translateX(') && card.style.transform !== 'translateX(0px)') {
+        card.style.transform = 'translateX(0px)';
         return;
     }
-    const key = String(id);
+    if (selectedMobileCards.size > 0) {
+        toggleMobileSelection(idsCsv, card);
+        return;
+    }
+    const key = String(primaryKey || idsCsv);
     if (expandedMobileCards.has(key)) {
         expandedMobileCards.delete(key);
         card.classList.remove('expanded');
@@ -1570,15 +1572,155 @@ function toggleMobileCard(event, id) {
     if (toggleTxt) toggleTxt.textContent = expandedMobileCards.has(key) ? 'Ocultar ▴' : 'Ver más ▾';
 }
 
-function syncMobileCheck(id, checked) {
-    const deskChk = document.querySelector(`.proveedor-checkbox[value="${CSS.escape(String(id))}"]`);
-    if (deskChk) {
-        deskChk.checked = checked;
-        if (typeof deskChk.onchange === 'function') deskChk.onchange();
+const expandedOrderGroups = new Set();
+let _vmSwipeState = null;
+
+function groupSalesByOrder(list) {
+    const groups = [];
+    const map = new Map();
+    for (const v of list) {
+        const cKey = v.cliente ? v.cliente.toLowerCase().trim() : '';
+        const dKey = v.fecha || '';
+        const gKey = (cKey && dKey) ? `${cKey}_${dKey}` : `single_${v.id}`;
+        if (!map.has(gKey)) {
+            const grp = { key: gKey, primary: v, items: [v] };
+            map.set(gKey, grp);
+            groups.push(grp);
+        } else {
+            map.get(gKey).items.push(v);
+        }
+    }
+    return groups;
+}
+
+function toggleOrderGroup(groupKey) {
+    if (expandedOrderGroups.has(groupKey)) expandedOrderGroups.delete(groupKey);
+    else expandedOrderGroups.add(groupKey);
+    refrescar();
+}
+
+function toggleGroupCheckbox(masterChk, idsCsv) {
+    const ids = String(idsCsv || '').split(',').filter(Boolean);
+    ids.forEach(id => {
+        const chk = document.querySelector(`.proveedor-checkbox[value="${CSS.escape(String(id))}"]`);
+        if (chk) chk.checked = masterChk.checked;
+    });
+    const tr = masterChk.closest('tr');
+    if (tr) tr.classList.toggle('selected', masterChk.checked);
+    const anyChecked = document.querySelectorAll('.proveedor-checkbox:checked').length > 0;
+    const btnEl = document.getElementById('btnEliminarSel');
+    if (btnEl) btnEl.style.display = anyChecked ? 'inline-flex' : 'none';
+    const btnG = document.getElementById('btnGenerarGuia');
+    if (btnG) btnG.style.display = anyChecked ? 'inline-flex' : 'none';
+    const btnE = document.getElementById('btnEnviarProveedor');
+    if (btnE) btnE.style.display = (anyChecked && window._isMonosStore) ? 'inline-flex' : 'none';
+}
+
+function syncMobileCheck(idsCsv, checked) {
+    const ids = String(idsCsv || '').split(',').filter(Boolean);
+    let anySynced = false;
+    ids.forEach(id => {
+        const deskChk = document.querySelector(`.proveedor-checkbox[value="${CSS.escape(String(id))}"]`);
+        if (deskChk) {
+            deskChk.checked = checked;
+            anySynced = true;
+        }
+    });
+    if (anySynced) {
+        const anyChecked = document.querySelectorAll('.proveedor-checkbox:checked').length > 0;
+        const btnEl = document.getElementById('btnEliminarSel');
+        if (btnEl) btnEl.style.display = anyChecked ? 'inline-flex' : 'none';
+        const btnG = document.getElementById('btnGenerarGuia');
+        if (btnG) btnG.style.display = anyChecked ? 'inline-flex' : 'none';
+        const btnE = document.getElementById('btnEnviarProveedor');
+        if (btnE) btnE.style.display = (anyChecked && window._isMonosStore) ? 'inline-flex' : 'none';
     }
 }
 
-function renderMobileSalesCards(filtrados, baseList, clientDateCounts = {}) {
+function closeAllSwipes(exceptCard) {
+    document.querySelectorAll('.vm-card').forEach(c => {
+        if (c !== exceptCard) c.style.transform = 'translateX(0px)';
+    });
+}
+
+function vmSwipeStart(event, id) {
+    if (event.target.closest('input, select, button, a')) return;
+    const touch = event.touches && event.touches[0];
+    if (!touch) return;
+    const card = event.currentTarget;
+    closeAllSwipes(card);
+    card.style.transition = 'none';
+    const curMatch = (card.style.transform || '').match(/translateX\((-?\d+(?:\.\d+)?)px\)/);
+    _vmSwipeState = {
+        card,
+        startX: touch.clientX,
+        startY: touch.clientY,
+        baseX: curMatch ? parseFloat(curMatch[1]) : 0,
+        lastDx: 0,
+        isHorizontal: false
+    };
+    startMobileLongPress(event, id);
+}
+
+function vmSwipeMove(event) {
+    if (!_vmSwipeState) return;
+    const touch = event.touches && event.touches[0];
+    if (!touch) return;
+    const dx = touch.clientX - _vmSwipeState.startX;
+    const dy = touch.clientY - _vmSwipeState.startY;
+    if (!_vmSwipeState.isHorizontal) {
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+            _vmSwipeState.isHorizontal = true;
+            cancelMobileLongPress();
+        } else if (Math.abs(dy) > 10) {
+            cancelMobileLongPress();
+            _vmSwipeState = null;
+            return;
+        } else {
+            return;
+        }
+    }
+    const nextX = Math.max(-124, Math.min(132, _vmSwipeState.baseX + dx));
+    _vmSwipeState.lastDx = nextX;
+    _vmSwipeState.card.style.transform = `translateX(${nextX}px)`;
+}
+
+function vmSwipeEnd() {
+    cancelMobileLongPress();
+    if (!_vmSwipeState) return;
+    const { card, isHorizontal, lastDx } = _vmSwipeState;
+    _vmSwipeState = null;
+    card.style.transition = 'transform 0.22s ease';
+    if (!isHorizontal) return;
+    _mobileLongPressJustFired = true;
+    setTimeout(() => { _mobileLongPressJustFired = false; }, 120);
+    if (lastDx > 52) card.style.transform = 'translateX(126px)';
+    else if (lastDx < -52) card.style.transform = 'translateX(-114px)';
+    else card.style.transform = 'translateX(0px)';
+}
+
+async function cambiarEstadoGrupo(idsCsv, n) {
+    const ids = String(idsCsv || '').split(',').filter(Boolean);
+    let changed = false;
+    for (const id of ids) {
+        const v = dbVentas.find(x => String(x.id) === String(id));
+        if (v) {
+            v.estado = n;
+            await fetch('/api/ventas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
+            changed = true;
+        }
+    }
+    if (changed) cargarDatos();
+}
+
+function enviarGrupoProveedor(idsCsv) {
+    closeAllSwipes();
+    document.querySelectorAll('.proveedor-checkbox').forEach(c => { c.checked = false; });
+    syncMobileCheck(idsCsv, true);
+    if (typeof enviarProveedor === 'function') enviarProveedor();
+}
+
+function renderMobileSalesCards(groups, baseList) {
     const container = document.getElementById('mobileSalesContainer');
     if (!container) return;
 
@@ -1594,73 +1736,98 @@ function renderMobileSalesCards(filtrados, baseList, clientDateCounts = {}) {
     setTxt('mCountEntregado', counts.entregado);
     setTxt('mCountCambio', counts.cambio);
 
-    if (!filtrados.length) {
+    if (!groups.length) {
         container.innerHTML = `<div class="vm-card" style="text-align:center; padding:24px; color:var(--text-muted); font-size:12px;">No hay pedidos para mostrar</div>`;
         return;
     }
 
-    container.innerHTML = filtrados.map(v => {
+    container.innerHTML = groups.map(group => {
+        const v = group.primary;
+        const items = group.items;
+        const idsCsv = items.map(x => x.id).join(',');
         const key = String(v.id);
         const isOpen = expandedMobileCards.has(key);
         const st = (!v.estado || v.estado === 'Sin enviar') ? 'pendiente' : v.estado.toLowerCase();
-        const util = (parseFloat(v.valor) || 0) - (parseFloat(v.costo) || 0);
+        const totalUtil = items.reduce((sum, x) => sum + ((parseFloat(x.valor) || 0) - (parseFloat(x.costo) || 0)), 0);
         const fechaFmt = v.fecha ? v.fecha.split('-').reverse().join('/') : '';
         const carrier = v.transportadora || (v.extra_data && v.extra_data.transportadora) || '';
-        const hasObs = Boolean(v.observacion && v.observacion.trim());
+        const hasObs = items.some(x => x.observacion && x.observacion.trim());
+        const obsTxt = items.map(x => x.observacion).filter(Boolean).join(' • ');
 
-        const isSel = selectedMobileCards.has(key);
-        const clientKey = v.cliente ? v.cliente.toLowerCase().trim() : '';
-        const dateKey = v.fecha || '';
-        const hasMultiple = Boolean(clientKey && dateKey && clientDateCounts[`${clientKey}_${dateKey}`] > 1);
-        const multiClass = st === 'cambio' ? 'row-cambio' : (hasMultiple ? 'multiple-items' : '');
+        const isSel = selectedMobileCards.has(idsCsv);
+        const multiClass = st === 'cambio' ? 'row-cambio' : (items.length > 1 ? 'multiple-items' : '');
+
+        const itemsDetailHtml = items.length > 1 ? `
+            <div style="display:flex; flex-direction:column; gap:4px; padding:6px 8px; border-radius:8px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25);">
+                <strong style="color:#f59e0b; font-size:10.5px;">Prendas de este pedido (${items.length}):</strong>
+                ${items.map(it => {
+                    const itUtil = (parseFloat(it.valor) || 0) - (parseFloat(it.costo) || 0);
+                    return `<div style="display:flex; justify-content:space-between; gap:6px; font-size:10.5px;">
+                        <span>• ${escapeAttr(it.producto)} (${escapeAttr(it.talla || 'Única')})</span>
+                        <span style="color:var(--success); font-weight:700;">$${itUtil.toLocaleString()}</span>
+                    </div>`;
+                }).join('')}
+            </div>` : '';
 
         return `
-        <article class="vm-card ${isOpen ? 'expanded' : ''} ${isSel ? 'vm-selected' : ''} ${multiClass}" onclick="toggleMobileCard(event, '${escapeAttr(v.id)}')" ontouchstart="startMobileLongPress(event, '${escapeAttr(v.id)}')" ontouchmove="cancelMobileLongPress()" ontouchend="cancelMobileLongPress()" ontouchcancel="cancelMobileLongPress()" oncontextmenu="event.preventDefault();">
-            <div class="vm-card-top">
-                <img src="${v.foto}" class="vm-thumb" onclick="previewImg(this.src)">
-                <div class="vm-main-info">
-                    <div class="vm-title">${escapeAttr(v.producto || 'Sin producto')} <span class="vm-talla">(${escapeAttr(v.talla || 'Única')})</span></div>
-                    <div class="vm-client">${escapeAttr(v.cliente || 'Sin cliente')}</div>
-                    <div class="vm-meta-row">
-                        <span class="vm-plat-badge">${escapeAttr(v.plataforma || '-')}</span>
-                        <span class="vm-city">• ${escapeAttr(v.ciudad || '-')}</span>
-                        ${hasObs ? `<span class="vm-obs-pill">⚠️ Obs</span>` : ''}
+        <div class="vm-swipe-wrap">
+            <div class="vm-swipe-actions-left">
+                <button type="button" class="vm-swipe-btn edit" onclick="prepararEdicion('${v.id}'); closeAllSwipes(); event.stopPropagation();">
+                    <i data-lucide="pencil" class="lucide-sm"></i><span>Editar</span>
+                </button>
+                <button type="button" class="vm-swipe-btn delete" onclick="eliminarVenta('${v.id}'); closeAllSwipes(); event.stopPropagation();">
+                    <i data-lucide="trash-2" class="lucide-sm"></i><span>Eliminar</span>
+                </button>
+            </div>
+            <div class="vm-swipe-actions-right">
+                <button type="button" class="vm-swipe-btn provider" onclick="enviarGrupoProveedor('${escapeAttr(idsCsv)}'); event.stopPropagation();">
+                    <i data-lucide="package" class="lucide-sm"></i><span>Proveedor</span>
+                </button>
+            </div>
+            <article class="vm-card ${isOpen ? 'expanded' : ''} ${isSel ? 'vm-selected' : ''} ${multiClass}" onclick="toggleMobileCard(event, '${escapeAttr(idsCsv)}', '${key}')" ontouchstart="vmSwipeStart(event, '${escapeAttr(idsCsv)}')" ontouchmove="vmSwipeMove(event)" ontouchend="vmSwipeEnd()" ontouchcancel="vmSwipeEnd()" oncontextmenu="event.preventDefault();">
+                <div class="vm-card-top">
+                    <img src="${v.foto}" class="vm-thumb" onclick="previewImg(this.src)">
+                    <div class="vm-main-info">
+                        <div class="vm-title">${escapeAttr(v.producto || 'Sin producto')} <span class="vm-talla">(${escapeAttr(v.talla || 'Única')})</span> ${items.length > 1 ? `<span class="multi-garment-bubble">${items.length} prendas</span>` : ''}</div>
+                        <div class="vm-client">${escapeAttr(v.cliente || 'Sin cliente')}</div>
+                        <div class="vm-meta-row">
+                            <span class="vm-plat-badge">${escapeAttr(v.plataforma || '-')}</span>
+                            <span class="vm-city">• ${escapeAttr(v.ciudad || '-')}</span>
+                            ${hasObs ? `<span class="vm-obs-pill">⚠️ Obs</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="vm-right-col">
+                        <span class="vm-profit">$${totalUtil.toLocaleString()}</span>
+                        <span class="vm-toggle-txt">${isOpen ? 'Ocultar ▴' : 'Ver más ▾'}</span>
                     </div>
                 </div>
-                <div class="vm-right-col">
-                    <span class="vm-profit">$${util.toLocaleString()}</span>
-                    <span class="vm-toggle-txt">${isOpen ? 'Ocultar ▴' : 'Ver más ▾'}</span>
-                </div>
-            </div>
 
-            <div class="vm-card-bottom">
-                <div class="vm-bottom-left">
-                    <select class="status-select st-${st}" onchange="cambiarEstado('${v.id}', this.value)">
-                        <option value="pendiente" ${st === 'pendiente' ? 'selected' : ''}>Pendiente</option>
-                        <option value="enviado" ${st === 'enviado' ? 'selected' : ''}>Enviado</option>
-                        <option value="entregado" ${st === 'entregado' ? 'selected' : ''}>Entregado</option>
-                        <option value="cambio" ${st === 'cambio' ? 'selected' : ''}>Cambio</option>
-                    </select>
-                    <span class="vm-ship-pill">Envío: ${escapeAttr(v.envio || 'Pago')}</span>
-                </div>
-                <div class="vm-bottom-actions">
-                    <button type="button" class="action-btn" onclick="prepararEdicion('${v.id}')" title="Editar"><i data-lucide="pencil" class="lucide-sm"></i></button>
-                    <button type="button" class="action-btn btn-delete" onclick="eliminarVenta('${v.id}')" title="Eliminar"><i data-lucide="trash-2" class="lucide-sm"></i></button>
-                </div>
-            </div>
-
-            <div class="vm-accordion">
-                <div class="vm-accordion-inner">
-                    <div class="vm-details">
-                        ${hasObs ? `<div style="padding:5px 8px; border-radius:6px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:#ef4444; font-weight:700;">⚠️ Obs: ${escapeAttr(v.observacion)}</div>` : ''}
-                        <div><strong>Fecha:</strong> ${fechaFmt || '-'} &nbsp;•&nbsp; <strong>Doc:</strong> ${escapeAttr(v.cedula || 'S/N')}</div>
-                        <div>${formatPhoneWhatsApp(v.telefono, v.cliente)} ${v.email ? `• <a href="javascript:void(0)" onclick="openEmailModal('${v.email.replace(/'/g, "\\'")}', '${(v.cliente || '').replace(/'/g, "\\'")}', '${v.id}')" style="color:var(--primary); font-weight:700;">${escapeAttr(v.email)}</a>` : ''}</div>
-                        <div><strong>Dirección:</strong> ${escapeAttr(v.direccion || 'Sin dirección')} (${escapeAttr(v.ciudad || '')}, ${escapeAttr(v.pais || 'Colombia')})</div>
-                        ${v.guia ? `<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;"><button type="button" onclick="ejecutarRastreo('${escapeAttr(v.guia)}', '${escapeAttr(carrier)}', '${escapeAttr(v.cliente || '')}', '${escapeAttr(v.telefono || '')}', '${escapeAttr(v.producto || '')}', '${v.id}')" class="guia-tracking-pill"><i data-lucide="truck" class="lucide-sm"></i> Guía: <strong>${escapeAttr(v.guia)}</strong> ${carrier ? `<span class="guia-carrier-tag">${getCarrierTag(carrier)} ↗</span>` : `<span style="font-size:10px; opacity:0.85; margin-left:3px;">(Rastrear ↗)</span>`}</button><button type="button" onclick="abrirModalRastreo('${escapeAttr(v.guia)}', '${escapeAttr(v.cliente || '')}', '${escapeAttr(v.telefono || '')}', '${escapeAttr(v.producto || '')}', '${escapeAttr(carrier)}', '${v.id}'); event.stopPropagation();" class="guia-more-btn" title="Opciones de rastreo"><i data-lucide="more-horizontal" style="width:13px; height:13px;"></i></button></div>` : ''}
+                <div class="vm-card-bottom">
+                    <div class="vm-bottom-left">
+                        <select class="status-select st-${st}" onchange="cambiarEstadoGrupo('${escapeAttr(idsCsv)}', this.value)">
+                            <option value="pendiente" ${st === 'pendiente' ? 'selected' : ''}>Pendiente</option>
+                            <option value="enviado" ${st === 'enviado' ? 'selected' : ''}>Enviado</option>
+                            <option value="entregado" ${st === 'entregado' ? 'selected' : ''}>Entregado</option>
+                            <option value="cambio" ${st === 'cambio' ? 'selected' : ''}>Cambio</option>
+                        </select>
+                        <span class="vm-ship-pill">Envío: ${escapeAttr(v.envio || 'Pago')}</span>
                     </div>
                 </div>
-            </div>
-        </article>`;
+
+                <div class="vm-accordion">
+                    <div class="vm-accordion-inner">
+                        <div class="vm-details">
+                            ${itemsDetailHtml}
+                            ${hasObs ? `<div style="padding:5px 8px; border-radius:6px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:#ef4444; font-weight:700;">⚠️ Obs: ${escapeAttr(obsTxt)}</div>` : ''}
+                            <div><strong>Fecha:</strong> ${fechaFmt || '-'} &nbsp;•&nbsp; <strong>Doc:</strong> ${escapeAttr(v.cedula || 'S/N')}</div>
+                            <div>${formatPhoneWhatsApp(v.telefono, v.cliente)} ${v.email ? `• <a href="javascript:void(0)" onclick="openEmailModal('${v.email.replace(/'/g, "\\'")}', '${(v.cliente || '').replace(/'/g, "\\'")}', '${v.id}')" style="color:var(--primary); font-weight:700;">${escapeAttr(v.email)}</a>` : ''}</div>
+                            <div><strong>Dirección:</strong> ${escapeAttr(v.direccion || 'Sin dirección')} (${escapeAttr(v.ciudad || '')}, ${escapeAttr(v.pais || 'Colombia')})</div>
+                            ${v.guia ? `<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;"><button type="button" onclick="ejecutarRastreo('${escapeAttr(v.guia)}', '${escapeAttr(carrier)}', '${escapeAttr(v.cliente || '')}', '${escapeAttr(v.telefono || '')}', '${escapeAttr(v.producto || '')}', '${v.id}')" class="guia-tracking-pill"><i data-lucide="truck" class="lucide-sm"></i> Guía: <strong>${escapeAttr(v.guia)}</strong> ${carrier ? `<span class="guia-carrier-tag">${getCarrierTag(carrier)} ↗</span>` : `<span style="font-size:10px; opacity:0.85; margin-left:3px;">(Rastrear ↗)</span>`}</button><button type="button" onclick="abrirModalRastreo('${escapeAttr(v.guia)}', '${escapeAttr(v.cliente || '')}', '${escapeAttr(v.telefono || '')}', '${escapeAttr(v.producto || '')}', '${escapeAttr(carrier)}', '${v.id}'); event.stopPropagation();" class="guia-more-btn" title="Opciones de rastreo"><i data-lucide="more-horizontal" style="width:13px; height:13px;"></i></button></div>` : ''}
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </div>`;
     }).join('');
 }
 
@@ -1695,11 +1862,16 @@ function refrescar() {
     const tbody = document.getElementById('tbody');
     if (!tbody) return;
 
-    tbody.innerHTML = filtrados.map(v => {
-        const clientKey = v.cliente ? v.cliente.toLowerCase().trim() : "";
-        const dateKey = v.fecha || "";
-        const key = `${clientKey}_${dateKey}`;
-        const hasMultiple = clientDateCounts[key] > 1;
+    const groups = groupSalesByOrder(filtrados);
+
+    tbody.innerHTML = groups.map(group => {
+        const v = group.primary;
+        const items = group.items;
+        const hasMultiple = items.length > 1;
+        const isGroupOpen = hasMultiple && expandedOrderGroups.has(group.key);
+        const idsCsv = items.map(x => x.id).join(',');
+        const totalUtil = items.reduce((sum, x) => sum + ((parseFloat(x.valor) || 0) - (parseFloat(x.costo) || 0)), 0);
+
         let rowClass = 'data-row';
         if (v.estado === 'cambio') {
             rowClass += ' row-cambio';
@@ -1715,21 +1887,26 @@ function refrescar() {
             </div>
         ` : '';
 
-        return `
+        const bubbleHtml = hasMultiple ? ` <button type="button" class="multi-garment-bubble" onclick="toggleOrderGroup('${escapeAttr(group.key)}'); event.stopPropagation();" title="Ver las ${items.length} prendas de este pedido">${items.length} prendas ${isGroupOpen ? '▴' : '▾'}</button>` : '';
+        const hiddenChildChecks = items.slice(1).map(it => `<input type="checkbox" class="proveedor-checkbox" value="${it.id}" data-id="${it.id}" style="display:none;">`).join('');
+
+        const mainRow = `
         <tr class="${rowClass}">
-            <td data-label="Sel."><input type="checkbox" class="proveedor-checkbox" value="${v.id}" data-id="${v.id}" style="width:18px; height:18px; accent-color: var(--primary); cursor:pointer;" onchange="this.closest('tr').classList.toggle('selected', this.checked); const anyChecked = document.querySelectorAll('.proveedor-checkbox:checked').length > 0; const btnEl = document.getElementById('btnEliminarSel'); if(btnEl) btnEl.style.display = anyChecked ? 'inline-flex' : 'none'; const btnG = document.getElementById('btnGenerarGuia'); if(btnG) btnG.style.display = anyChecked ? 'inline-flex' : 'none'; const btnE = document.getElementById('btnEnviarProveedor'); if(btnE) btnE.style.display = (anyChecked && window._isMonosStore) ? 'inline-flex' : 'none';"></td>
+            <td data-label="Sel."><input type="checkbox" class="proveedor-checkbox" value="${v.id}" data-id="${v.id}" style="width:18px; height:18px; accent-color: var(--primary); cursor:pointer;" onchange="toggleGroupCheckbox(this, '${escapeAttr(idsCsv)}')">${isGroupOpen ? '' : hiddenChildChecks}</td>
             <td data-label="Img"><img src="${v.foto}" class="img-mini" onclick="previewImg(this.src)"></td>
-            <td data-label="Prenda"><strong>${v.producto}</strong><br><small>${v.talla} • ${v.fecha ? v.fecha.split('-').reverse().join('/') : ''}</small>${obsAlertHtml}</td>
+            <td data-label="Prenda"><strong>${v.producto}</strong>${bubbleHtml}<br><small>${v.talla} • ${v.fecha ? v.fecha.split('-').reverse().join('/') : ''}</small>${obsAlertHtml}</td>
             <td data-label="Cliente"><strong>${v.cliente}</strong> <small>(${v.cedula || 'S/N'})</small><br><small>${formatPhoneWhatsApp(v.telefono, v.cliente)} - ${v.email ? `<a href="javascript:void(0)" onclick="openEmailModal('${v.email.replace(/'/g, "\\'")}', '${(v.cliente || '').replace(/'/g, "\\'")}', '${v.id}')" style="color:var(--primary); font-weight:700; text-decoration:underline; cursor:pointer;" title="Enviar correo a cliente"><i data-lucide="mail" style="width:12px; height:12px; display:inline; vertical-align:middle; margin-right:2px;"></i>${v.email}</a>` : '-'}</small><br><small>${v.plataforma || '-'} • ${v.ciudad}, ${v.pais || '-'}</small><br><small style="color:var(--text-muted); font-style:italic; display:inline-flex; align-items:center; gap:3px;"><i data-lucide="map-pin" class="lucide-sm"></i> ${v.direccion || 'Sin dirección'}</small><br><small style="color:var(--primary); font-weight:800; display:inline-flex; align-items:center; gap:3px;"><i data-lucide="package" class="lucide-sm"></i> Envío: ${v.envio || 'Por defecto'}</small>${v.guia ? `<br><div style="display:inline-flex; align-items:center; gap:4px; margin-top:3px;"><button type="button" onclick="ejecutarRastreo('${escapeAttr(v.guia)}', '${escapeAttr(v.transportadora || (v.extra_data && v.extra_data.transportadora) || '')}', '${escapeAttr(v.cliente || '')}', '${escapeAttr(v.telefono || '')}', '${escapeAttr(v.producto || '')}', '${v.id}')" class="guia-tracking-pill" title="${(v.transportadora || (v.extra_data && v.extra_data.transportadora)) ? 'Rastrear directo en ' + getCarrierName(v.transportadora || v.extra_data.transportadora) : 'Rastrear paquete en 1 clic'}"><i data-lucide="truck" class="lucide-sm"></i> Guía: <strong>${v.guia}</strong> ${(v.transportadora || (v.extra_data && v.extra_data.transportadora)) ? `<span class="guia-carrier-tag">${getCarrierTag(v.transportadora || v.extra_data.transportadora)} ↗</span>` : `<span style="font-size:10px; opacity:0.85; margin-left:3px;">(Rastrear ↗)</span>`}</button><button type="button" onclick="abrirModalRastreo('${escapeAttr(v.guia)}', '${escapeAttr(v.cliente || '')}', '${escapeAttr(v.telefono || '')}', '${escapeAttr(v.producto || '')}', '${escapeAttr(v.transportadora || (v.extra_data && v.extra_data.transportadora) || '')}', '${v.id}'); event.stopPropagation();" class="guia-more-btn" title="Opciones de rastreo y WhatsApp"><i data-lucide="more-horizontal" style="width:13px; height:13px;"></i></button></div>` : ''}</td>
-            <td data-label="Utilidad" style="color:var(--success); font-weight:700;">$${(v.valor - v.costo).toLocaleString()}</td>
+            <td data-label="Utilidad" style="color:var(--success); font-weight:700;">$${totalUtil.toLocaleString()}</td>
             <td data-label="Estado">
-                ${(() => { const st = (!v.estado || v.estado === 'Sin enviar') ? 'pendiente' : v.estado.toLowerCase(); return `
-                <select class="status-select st-${st}" onchange="cambiarEstado('${v.id}', this.value)">
+                ${(() => {
+                const st = (!v.estado || v.estado === 'Sin enviar') ? 'pendiente' : v.estado.toLowerCase(); return `
+                <select class="status-select st-${st}" onchange="cambiarEstadoGrupo('${escapeAttr(idsCsv)}', this.value)">
                     <option value="pendiente" ${st === 'pendiente' ? 'selected' : ''}>Pendiente</option>
                     <option value="enviado" ${st === 'enviado' ? 'selected' : ''}>Enviado</option>
                     <option value="entregado" ${st === 'entregado' ? 'selected' : ''}>Entregado</option>
                     <option value="cambio" ${st === 'cambio' ? 'selected' : ''}>Cambio</option>
-                </select>`; })()}
+                </select>`;
+            })()}
             </td>
             <td data-label="Acciones">
                 <div style="display:flex; gap:5px;">
@@ -1737,12 +1914,40 @@ function refrescar() {
                     <button class="action-btn btn-delete" onclick="eliminarVenta('${v.id}')" title="Eliminar"><i data-lucide="trash-2" class="lucide-sm"></i></button>
                 </div>
             </td>
-        </tr>
-        `;
+        </tr>`;
+
+        const childRows = isGroupOpen ? items.map((it, idx) => {
+            const itSt = (!it.estado || it.estado === 'Sin enviar') ? 'pendiente' : it.estado.toLowerCase();
+            const itUtil = (parseFloat(it.valor) || 0) - (parseFloat(it.costo) || 0);
+            return `
+            <tr class="data-row group-child-row">
+                <td data-label="Sel."><input type="checkbox" class="proveedor-checkbox" value="${it.id}" data-id="${it.id}" style="width:16px; height:16px; accent-color:var(--primary); cursor:pointer;" onchange="toggleGroupCheckbox(this, '${it.id}')"></td>
+                <td data-label="Img"><img src="${it.foto}" class="img-mini" style="width:36px; height:36px;" onclick="previewImg(this.src)"></td>
+                <td data-label="Prenda"><strong>↳ Ítem ${idx + 1}: ${it.producto}</strong><br><small>${it.talla || 'Única'}</small></td>
+                <td data-label="Cliente"><small style="color:var(--text-muted);">${it.observacion || 'Mismo pedido'}</small></td>
+                <td data-label="Utilidad" style="color:var(--success); font-weight:700;">$${itUtil.toLocaleString()}</td>
+                <td data-label="Estado">
+                    <select class="status-select st-${itSt}" onchange="cambiarEstado('${it.id}', this.value)">
+                        <option value="pendiente" ${itSt === 'pendiente' ? 'selected' : ''}>Pendiente</option>
+                        <option value="enviado" ${itSt === 'enviado' ? 'selected' : ''}>Enviado</option>
+                        <option value="entregado" ${itSt === 'entregado' ? 'selected' : ''}>Entregado</option>
+                        <option value="cambio" ${itSt === 'cambio' ? 'selected' : ''}>Cambio</option>
+                    </select>
+                </td>
+                <td data-label="Acciones">
+                    <div style="display:flex; gap:5px;">
+                        <button class="action-btn" onclick="prepararEdicion('${it.id}')" title="Editar ítem"><i data-lucide="pencil" class="lucide-sm"></i></button>
+                        <button class="action-btn btn-delete" onclick="eliminarVenta('${it.id}')" title="Eliminar ítem"><i data-lucide="trash-2" class="lucide-sm"></i></button>
+                    </div>
+                </td>
+            </tr>`;
+        }).join('') : '';
+
+        return mainRow + childRows;
     }).join('');
 
 
-        renderMobileSalesCards(filtrados, baseFiltrados, clientDateCounts);
+        renderMobileSalesCards(groups, baseFiltrados);
     if (window.lucide) window.lucide.createIcons();
 
     const getUniqueOrdersCount = (list) => {
@@ -2964,7 +3169,7 @@ function abrirModalRastreo(guia, cliente, telefono, producto, transportadora = '
     if (modal) {
         modal.style.display = 'flex';
 
-    if (window.lucide) window.lucide.createIcons();
+        if (window.lucide) window.lucide.createIcons();
     }
 }
 
@@ -2996,98 +3201,98 @@ function abrirRastreoWeb(carrier, customGuia) {
 
     // Copiar al portapapeles automáticamente por comodidad
     if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(g).catch(() => {});
+        navigator.clipboard.writeText(g).catch(() => { });
     }
 
-    let url = '';
-    const enc = encodeURIComponent(g);
-    let msg = '';
+        let url = '';
+        const enc = encodeURIComponent(g);
+        let msg = '';
 
-    switch (carrier) {
-        case 'interrapidisimo':
-            // Consulta directa de seguimiento en Inter Rapidísimo
-            url = `https://siguetuenvio.interrapidisimo.com/${enc}`;
-            msg = `🚚 Consultando guía ${g} en Inter Rapidísimo...`;
-            break;
-        case 'envia':
-            // Consulta directa Envía con parámetro guía
-            url = `https://envia.co/rastreo?guia=${enc}`;
-            msg = `🚚 Consultando guía ${g} en Envía...`;
-            break;
-        case 'servientrega':
-            // Portal oficial Servientrega
-            url = 'https://www.servientrega.com/wps/portal/rastreo-envio';
-            msg = `📋 Guía ${g} copiada. Se abrió Servientrega.`;
-            break;
-        case 'coordinadora':
-            // Portal oficial Coordinadora
-            url = 'https://coordinadora.com/rastreo/rastreo-de-guia/';
-            msg = `📋 Guía ${g} copiada. Se abrió Coordinadora.`;
-            break;
-        case 'tcc':
-            // Consulta directa TCC
-            url = `https://tcc.com.co/rastreo/?guia=${enc}`;
-            msg = `🚚 Consultando guía ${g} en TCC...`;
-            break;
-        case 'google':
-        default:
-            const carrierLabel = getCarrierName(carrier);
-            const queryStr = carrierLabel !== 'Transportadora' ? `${carrierLabel} rastreo guia ${g}` : `rastreo guia ${g}`;
-            url = `https://www.google.com/search?q=${encodeURIComponent(queryStr)}`;
-            msg = `🔍 Buscando guía ${g} en Google...`;
-            break;
+        switch (carrier) {
+            case 'interrapidisimo':
+                // Consulta directa de seguimiento en Inter Rapidísimo
+                url = `https://siguetuenvio.interrapidisimo.com/${enc}`;
+                msg = `🚚 Consultando guía ${g} en Inter Rapidísimo...`;
+                break;
+            case 'envia':
+                // Consulta directa Envía con parámetro guía
+                url = `https://envia.co/rastreo?guia=${enc}`;
+                msg = `🚚 Consultando guía ${g} en Envía...`;
+                break;
+            case 'servientrega':
+                // Portal oficial Servientrega
+                url = 'https://www.servientrega.com/wps/portal/rastreo-envio';
+                msg = `📋 Guía ${g} copiada. Se abrió Servientrega.`;
+                break;
+            case 'coordinadora':
+                // Portal oficial Coordinadora
+                url = 'https://coordinadora.com/rastreo/rastreo-de-guia/';
+                msg = `📋 Guía ${g} copiada. Se abrió Coordinadora.`;
+                break;
+            case 'tcc':
+                // Consulta directa TCC
+                url = `https://tcc.com.co/rastreo/?guia=${enc}`;
+                msg = `🚚 Consultando guía ${g} en TCC...`;
+                break;
+            case 'google':
+            default:
+                const carrierLabel = getCarrierName(carrier);
+                const queryStr = carrierLabel !== 'Transportadora' ? `${carrierLabel} rastreo guia ${g}` : `rastreo guia ${g}`;
+                url = `https://www.google.com/search?q=${encodeURIComponent(queryStr)}`;
+                msg = `🔍 Buscando guía ${g} en Google...`;
+                break;
+        }
+
+        showToast(msg);
+        window.open(url, '_blank', 'noopener,noreferrer');
     }
 
-    showToast(msg);
-    window.open(url, '_blank', 'noopener,noreferrer');
-}
-
-async function cambiarTransportadoraModal(nuevaTransp) {
-    _currentRastreo.transportadora = nuevaTransp;
-    if (_currentRastreo.ventaId) {
-        const v = Array.isArray(dbVentas) ? dbVentas.find(x => String(x.id) === String(_currentRastreo.ventaId)) : null;
-        if (v) {
-            v.transportadora = nuevaTransp;
-            if (!v.extra_data) v.extra_data = {};
-            if (typeof v.extra_data === 'string') {
-                try { v.extra_data = JSON.parse(v.extra_data); } catch (e) { v.extra_data = {}; }
-            }
-            v.extra_data.transportadora = nuevaTransp;
-            try {
-                await fetch('/api/ventas', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(v)
-                });
-                showToast(`✅ Transportadora guardada: ${getCarrierName(nuevaTransp)}`);
-                refrescar();
-            } catch (err) {
-                console.warn('Error guardando transportadora:', err);
+    async function cambiarTransportadoraModal(nuevaTransp) {
+        _currentRastreo.transportadora = nuevaTransp;
+        if (_currentRastreo.ventaId) {
+            const v = Array.isArray(dbVentas) ? dbVentas.find(x => String(x.id) === String(_currentRastreo.ventaId)) : null;
+            if (v) {
+                v.transportadora = nuevaTransp;
+                if (!v.extra_data) v.extra_data = {};
+                if (typeof v.extra_data === 'string') {
+                    try { v.extra_data = JSON.parse(v.extra_data); } catch (e) { v.extra_data = {}; }
+                }
+                v.extra_data.transportadora = nuevaTransp;
+                try {
+                    await fetch('/api/ventas', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(v)
+                    });
+                    showToast(`✅ Transportadora guardada: ${getCarrierName(nuevaTransp)}`);
+                    refrescar();
+                } catch (err) {
+                    console.warn('Error guardando transportadora:', err);
+                }
             }
         }
     }
-}
 
-function enviarGuiaWhatsAppModal() {
-    const g = _currentRastreo.guia;
-    const cli = _currentRastreo.cliente;
-    const tel = _currentRastreo.telefono;
-    const prod = _currentRastreo.producto;
+        function enviarGuiaWhatsAppModal() {
+            const g = _currentRastreo.guia;
+            const cli = _currentRastreo.cliente;
+            const tel = _currentRastreo.telefono;
+            const prod = _currentRastreo.producto;
 
-    if (!g) {
-        showToast('⚠️ No hay número de guía');
-        return;
-    }
+            if (!g) {
+                showToast('⚠️ No hay número de guía');
+                return;
+            }
 
-    let phoneClean = String(tel || '').replace(/\D/g, '');
-    if (phoneClean.length === 10 && phoneClean.startsWith('3')) {
-        phoneClean = '57' + phoneClean;
-    }
+            let phoneClean = String(tel || '').replace(/\D/g, '');
+            if (phoneClean.length === 10 && phoneClean.startsWith('3')) {
+                phoneClean = '57' + phoneClean;
+            }
 
-    const saludo = cli ? `Hola ${cli}! 👋` : `Hola! 👋`;
-    const detalleProd = prod ? ` de tu pedido (${prod})` : ` de tu pedido`;
-    const carrierName = _currentRastreo.transportadora ? ` por ${getCarrierName(_currentRastreo.transportadora)}` : '';
-    const mensaje = `${saludo} Te escribimos de Monos para confirmarte que tu paquete ya va en camino${carrierName} 📦\n\nNúmero de Guía: ${g}\n\nPuedes consultar el estado del envío con la transportadora. ¡Quedamos atentos a cualquier duda!`;
+            const saludo = cli ? `Hola ${cli}! 👋` : `Hola! 👋`;
+            const detalleProd = prod ? ` de tu pedido (${prod})` : ` de tu pedido`;
+            const carrierName = _currentRastreo.transportadora ? ` por ${getCarrierName(_currentRastreo.transportadora)}` : '';
+            const mensaje = `${saludo} Te escribimos de Monos para confirmarte que tu paquete ya va en camino${carrierName} 📦\n\nNúmero de Guía: ${g}\n\nPuedes consultar el estado del envío con la transportadora. ¡Quedamos atentos a cualquier duda!`;
 
     if (phoneClean) {
         const waUrl = `https://wa.me/${phoneClean}?text=${encodeURIComponent(mensaje)}`;
