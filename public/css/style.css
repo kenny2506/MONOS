@@ -2980,6 +2980,19 @@ tr.group-child-row td {
         display: flex;
         align-items: stretch;
         z-index: 1;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.15s ease;
+    }
+    .vm-swipe-wrap.swiping-right .vm-swipe-actions-left,
+    .vm-swipe-wrap.swiped-right .vm-swipe-actions-left {
+        opacity: 1;
+        pointer-events: auto;
+    }
+    .vm-swipe-wrap.swiping-left .vm-swipe-actions-right,
+    .vm-swipe-wrap.swiped-left .vm-swipe-actions-right {
+        opacity: 1;
+        pointer-events: auto;
     }
     .vm-swipe-actions-left {
         left: 0;
@@ -3027,16 +3040,18 @@ tr.group-child-row td {
     }
     .vm-card.vm-selected {
         border-color: var(--primary) !important;
-        background: rgba(99, 102, 241, 0.14) !important;
-        box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.35);
+        background: var(--card) !important;
+        box-shadow: inset 0 0 0 999px rgba(99, 102, 241, 0.14), 0 0 0 2px rgba(99, 102, 241, 0.35);
     }
     .vm-card.multiple-items {
-        background: rgba(245, 158, 11, 0.08);
+        background: var(--card);
+        box-shadow: inset 0 0 0 999px rgba(245, 158, 11, 0.08);
         border-color: rgba(245, 158, 11, 0.4);
         border-left: 3px solid #f59e0b;
     }
     .vm-card.row-cambio {
-        background: rgba(239, 68, 68, 0.14);
+        background: var(--card);
+        box-shadow: inset 0 0 0 999px rgba(239, 68, 68, 0.14);
         border-color: rgba(239, 68, 68, 0.45);
     }
 

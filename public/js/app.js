@@ -1554,6 +1554,8 @@ function toggleMobileCard(event, idsCsv, primaryKey) {
     const card = event.currentTarget;
     if ((card.style.transform || '').includes('translateX(') && card.style.transform !== 'translateX(0px)') {
         card.style.transform = 'translateX(0px)';
+        const wrap = card.closest('.vm-swipe-wrap');
+        if (wrap) wrap.classList.remove('swiping-left', 'swiping-right', 'swiped-left', 'swiped-right');
         return;
     }
     if (selectedMobileCards.size > 0) {
@@ -1639,7 +1641,11 @@ function syncMobileCheck(idsCsv, checked) {
 
 function closeAllSwipes(exceptCard) {
     document.querySelectorAll('.vm-card').forEach(c => {
-        if (c !== exceptCard) c.style.transform = 'translateX(0px)';
+        if (c !== exceptCard) {
+            c.style.transform = 'translateX(0px)';
+            const wrap = c.closest('.vm-swipe-wrap');
+            if (wrap) wrap.classList.remove('swiping-left', 'swiping-right', 'swiped-left', 'swiped-right');
+        }
     });
 }
 
@@ -1683,6 +1689,11 @@ function vmSwipeMove(event) {
     const nextX = Math.max(-124, Math.min(132, _vmSwipeState.baseX + dx));
     _vmSwipeState.lastDx = nextX;
     _vmSwipeState.card.style.transform = `translateX(${nextX}px)`;
+    const wrap = _vmSwipeState.card.closest('.vm-swipe-wrap');
+    if (wrap) {
+        wrap.classList.toggle('swiping-right', nextX > 6);
+        wrap.classList.toggle('swiping-left', nextX < -6);
+    }
 }
 
 function vmSwipeEnd() {
@@ -1694,9 +1705,17 @@ function vmSwipeEnd() {
     if (!isHorizontal) return;
     _mobileLongPressJustFired = true;
     setTimeout(() => { _mobileLongPressJustFired = false; }, 120);
-    if (lastDx > 52) card.style.transform = 'translateX(126px)';
-    else if (lastDx < -52) card.style.transform = 'translateX(-114px)';
-    else card.style.transform = 'translateX(0px)';
+    const wrap = card.closest('.vm-swipe-wrap');
+    if (wrap) wrap.classList.remove('swiping-left', 'swiping-right', 'swiped-left', 'swiped-right');
+    if (lastDx > 52) {
+        card.style.transform = 'translateX(126px)';
+        if (wrap) wrap.classList.add('swiped-right');
+    } else if (lastDx < -52) {
+        card.style.transform = 'translateX(-114px)';
+        if (wrap) wrap.classList.add('swiped-left');
+    } else {
+        card.style.transform = 'translateX(0px)';
+    }
 }
 
 async function cambiarEstadoGrupo(idsCsv, n) {
@@ -3204,95 +3223,95 @@ function abrirRastreoWeb(carrier, customGuia) {
         navigator.clipboard.writeText(g).catch(() => { });
     }
 
-        let url = '';
-        const enc = encodeURIComponent(g);
-        let msg = '';
+    let url = '';
+    const enc = encodeURIComponent(g);
+    let msg = '';
 
-        switch (carrier) {
-            case 'interrapidisimo':
-                // Consulta directa de seguimiento en Inter Rapidísimo
-                url = `https://siguetuenvio.interrapidisimo.com/${enc}`;
-                msg = `🚚 Consultando guía ${g} en Inter Rapidísimo...`;
-                break;
-            case 'envia':
-                // Consulta directa Envía con parámetro guía
-                url = `https://envia.co/rastreo?guia=${enc}`;
-                msg = `🚚 Consultando guía ${g} en Envía...`;
-                break;
-            case 'servientrega':
-                // Portal oficial Servientrega
-                url = 'https://www.servientrega.com/wps/portal/rastreo-envio';
-                msg = `📋 Guía ${g} copiada. Se abrió Servientrega.`;
-                break;
-            case 'coordinadora':
-                // Portal oficial Coordinadora
-                url = 'https://coordinadora.com/rastreo/rastreo-de-guia/';
-                msg = `📋 Guía ${g} copiada. Se abrió Coordinadora.`;
-                break;
-            case 'tcc':
-                // Consulta directa TCC
-                url = `https://tcc.com.co/rastreo/?guia=${enc}`;
-                msg = `🚚 Consultando guía ${g} en TCC...`;
-                break;
-            case 'google':
-            default:
-                const carrierLabel = getCarrierName(carrier);
-                const queryStr = carrierLabel !== 'Transportadora' ? `${carrierLabel} rastreo guia ${g}` : `rastreo guia ${g}`;
-                url = `https://www.google.com/search?q=${encodeURIComponent(queryStr)}`;
-                msg = `🔍 Buscando guía ${g} en Google...`;
-                break;
-        }
-
-        showToast(msg);
-        window.open(url, '_blank', 'noopener,noreferrer');
+    switch (carrier) {
+        case 'interrapidisimo':
+            // Consulta directa de seguimiento en Inter Rapidísimo
+            url = `https://siguetuenvio.interrapidisimo.com/${enc}`;
+            msg = `🚚 Consultando guía ${g} en Inter Rapidísimo...`;
+            break;
+        case 'envia':
+            // Consulta directa Envía con parámetro guía
+            url = `https://envia.co/rastreo?guia=${enc}`;
+            msg = `🚚 Consultando guía ${g} en Envía...`;
+            break;
+        case 'servientrega':
+            // Portal oficial Servientrega
+            url = 'https://www.servientrega.com/wps/portal/rastreo-envio';
+            msg = `📋 Guía ${g} copiada. Se abrió Servientrega.`;
+            break;
+        case 'coordinadora':
+            // Portal oficial Coordinadora
+            url = 'https://coordinadora.com/rastreo/rastreo-de-guia/';
+            msg = `📋 Guía ${g} copiada. Se abrió Coordinadora.`;
+            break;
+        case 'tcc':
+            // Consulta directa TCC
+            url = `https://tcc.com.co/rastreo/?guia=${enc}`;
+            msg = `🚚 Consultando guía ${g} en TCC...`;
+            break;
+        case 'google':
+        default:
+            const carrierLabel = getCarrierName(carrier);
+            const queryStr = carrierLabel !== 'Transportadora' ? `${carrierLabel} rastreo guia ${g}` : `rastreo guia ${g}`;
+            url = `https://www.google.com/search?q=${encodeURIComponent(queryStr)}`;
+            msg = `🔍 Buscando guía ${g} en Google...`;
+            break;
     }
 
-    async function cambiarTransportadoraModal(nuevaTransp) {
-        _currentRastreo.transportadora = nuevaTransp;
-        if (_currentRastreo.ventaId) {
-            const v = Array.isArray(dbVentas) ? dbVentas.find(x => String(x.id) === String(_currentRastreo.ventaId)) : null;
-            if (v) {
-                v.transportadora = nuevaTransp;
-                if (!v.extra_data) v.extra_data = {};
-                if (typeof v.extra_data === 'string') {
-                    try { v.extra_data = JSON.parse(v.extra_data); } catch (e) { v.extra_data = {}; }
-                }
-                v.extra_data.transportadora = nuevaTransp;
-                try {
-                    await fetch('/api/ventas', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(v)
-                    });
-                    showToast(`✅ Transportadora guardada: ${getCarrierName(nuevaTransp)}`);
-                    refrescar();
-                } catch (err) {
-                    console.warn('Error guardando transportadora:', err);
-                }
+    showToast(msg);
+    window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+async function cambiarTransportadoraModal(nuevaTransp) {
+    _currentRastreo.transportadora = nuevaTransp;
+    if (_currentRastreo.ventaId) {
+        const v = Array.isArray(dbVentas) ? dbVentas.find(x => String(x.id) === String(_currentRastreo.ventaId)) : null;
+        if (v) {
+            v.transportadora = nuevaTransp;
+            if (!v.extra_data) v.extra_data = {};
+            if (typeof v.extra_data === 'string') {
+                try { v.extra_data = JSON.parse(v.extra_data); } catch (e) { v.extra_data = {}; }
+            }
+            v.extra_data.transportadora = nuevaTransp;
+            try {
+                await fetch('/api/ventas', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(v)
+                });
+                showToast(`✅ Transportadora guardada: ${getCarrierName(nuevaTransp)}`);
+                refrescar();
+            } catch (err) {
+                console.warn('Error guardando transportadora:', err);
             }
         }
     }
+}
 
-        function enviarGuiaWhatsAppModal() {
-            const g = _currentRastreo.guia;
-            const cli = _currentRastreo.cliente;
-            const tel = _currentRastreo.telefono;
-            const prod = _currentRastreo.producto;
+function enviarGuiaWhatsAppModal() {
+    const g = _currentRastreo.guia;
+    const cli = _currentRastreo.cliente;
+    const tel = _currentRastreo.telefono;
+    const prod = _currentRastreo.producto;
 
-            if (!g) {
-                showToast('⚠️ No hay número de guía');
-                return;
-            }
+    if (!g) {
+        showToast('⚠️ No hay número de guía');
+        return;
+    }
 
-            let phoneClean = String(tel || '').replace(/\D/g, '');
-            if (phoneClean.length === 10 && phoneClean.startsWith('3')) {
-                phoneClean = '57' + phoneClean;
-            }
+    let phoneClean = String(tel || '').replace(/\D/g, '');
+    if (phoneClean.length === 10 && phoneClean.startsWith('3')) {
+        phoneClean = '57' + phoneClean;
+    }
 
-            const saludo = cli ? `Hola ${cli}! 👋` : `Hola! 👋`;
-            const detalleProd = prod ? ` de tu pedido (${prod})` : ` de tu pedido`;
-            const carrierName = _currentRastreo.transportadora ? ` por ${getCarrierName(_currentRastreo.transportadora)}` : '';
-            const mensaje = `${saludo} Te escribimos de Monos para confirmarte que tu paquete ya va en camino${carrierName} 📦\n\nNúmero de Guía: ${g}\n\nPuedes consultar el estado del envío con la transportadora. ¡Quedamos atentos a cualquier duda!`;
+    const saludo = cli ? `Hola ${cli}! 👋` : `Hola! 👋`;
+    const detalleProd = prod ? ` de tu pedido (${prod})` : ` de tu pedido`;
+    const carrierName = _currentRastreo.transportadora ? ` por ${getCarrierName(_currentRastreo.transportadora)}` : '';
+    const mensaje = `${saludo} Te escribimos de Monos para confirmarte que tu paquete ya va en camino${carrierName} 📦\n\nNúmero de Guía: ${g}\n\nPuedes consultar el estado del envío con la transportadora. ¡Quedamos atentos a cualquier duda!`;
 
     if (phoneClean) {
         const waUrl = `https://wa.me/${phoneClean}?text=${encodeURIComponent(mensaje)}`;
