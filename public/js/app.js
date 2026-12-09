@@ -1780,12 +1780,12 @@ function renderMobileSalesCards(groups, baseList) {
             <div style="display:flex; flex-direction:column; gap:4px; padding:6px 8px; border-radius:8px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25);">
                 <strong style="color:#f59e0b; font-size:10.5px;">Prendas de este pedido (${items.length}):</strong>
                 ${items.map(it => {
-                    const itUtil = (parseFloat(it.valor) || 0) - (parseFloat(it.costo) || 0);
-                    return `<div style="display:flex; justify-content:space-between; gap:6px; font-size:10.5px;">
+            const itUtil = (parseFloat(it.valor) || 0) - (parseFloat(it.costo) || 0);
+            return `<div style="display:flex; justify-content:space-between; gap:6px; font-size:10.5px;">
                         <span>• ${escapeAttr(it.producto)} (${escapeAttr(it.talla || 'Única')})</span>
                         <span style="color:var(--success); font-weight:700;">$${itUtil.toLocaleString()}</span>
                     </div>`;
-                }).join('')}
+        }).join('')}
             </div>` : '';
 
         return `
@@ -1912,7 +1912,7 @@ function refrescar() {
         const hiddenChildChecks = items.slice(1).map(it => `<input type="checkbox" class="proveedor-checkbox" value="${it.id}" data-id="${it.id}" style="display:none;">`).join('');
 
         const mainRow = `
-        <tr class="${rowClass}">
+        <tr class="${rowClass}" ${hasMultiple ? `style="cursor:pointer;" onclick="if(!event.target.closest('input, select, button, a, img')) toggleOrderGroup('${escapeAttr(group.key)}')"` : ''}>
             <td data-label="Sel." style="position:relative;">${topLeftBubble}<input type="checkbox" class="proveedor-checkbox" value="${v.id}" data-id="${v.id}" style="width:18px; height:18px; accent-color: var(--primary); cursor:pointer;" onchange="toggleGroupCheckbox(this, '${escapeAttr(idsCsv)}')">${isGroupOpen ? '' : hiddenChildChecks}</td>
             <td data-label="Img"><img src="${v.foto}" class="img-mini" onclick="previewImg(this.src)"></td>
             <td data-label="Prenda"><strong>${v.producto}</strong>${collapseBtn}<br><small>${v.talla} • ${v.fecha ? v.fecha.split('-').reverse().join('/') : ''}</small>${obsAlertHtml}</td>
@@ -1968,7 +1968,7 @@ function refrescar() {
     }).join('');
 
 
-        renderMobileSalesCards(groups, baseFiltrados);
+    renderMobileSalesCards(groups, baseFiltrados);
     if (window.lucide) window.lucide.createIcons();
 
     const getUniqueOrdersCount = (list) => {
@@ -3120,6 +3120,7 @@ function getCarrierName(k) {
         servientrega: 'Servientrega',
         coordinadora: 'Coordinadora',
         tcc: 'TCC',
+        fedex: 'FedEx',
         '17track': '17TRACK (Universal)'
     };
     return map[String(k || '').toLowerCase()] || 'Transportadora';
@@ -3132,6 +3133,7 @@ function getCarrierTag(k) {
         servientrega: 'Servi',
         coordinadora: 'Coord',
         tcc: 'TCC',
+        fedex: 'FedEx',
         '17track': '17Track'
     };
     return map[String(k || '').toLowerCase()] || 'Rastrear';
@@ -3254,6 +3256,11 @@ function abrirRastreoWeb(carrier, customGuia) {
             // Consulta directa TCC
             url = `https://tcc.com.co/rastreo/?guia=${enc}`;
             msg = `🚚 Consultando guía ${g} en TCC...`;
+            break;
+        case 'fedex':
+            // Consulta directa FedEx
+            url = `https://www.fedex.com/fedextrack/?trknbr=${enc}&trkqual=2461287000~${enc}~FX`;
+            msg = `🚚 Consultando guía ${g} en FedEx...`;
             break;
         case 'google':
         default:

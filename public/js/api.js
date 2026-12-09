@@ -805,6 +805,7 @@ function extraerGuiaYTransportadora(rawColJ) {
     else if (norm.includes('servientrega')) transportadora = 'servientrega';
     else if (norm.includes('coordinadora')) transportadora = 'coordinadora';
     else if (norm.includes('tcc')) transportadora = 'tcc';
+    else if (norm.includes('fedex')) transportadora = 'fedex';
 
     // Solo números de guía (ignora letras y palabras como ENVIA)
     const digitsMatch = raw.replace(/[\s\-]+/g, '').match(/\d{5,}/);
