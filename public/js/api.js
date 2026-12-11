@@ -813,6 +813,15 @@ function extraerGuiaYTransportadora(rawColJ) {
     return { guia, transportadora };
 }
 
+function mapearEstadoProveedor(rawColK) {
+    const norm = normSinTildes(rawColK);
+    if (!norm) return '';
+    if (norm.includes('entregado') || norm.includes('entragado')) return 'entregado';
+    if (norm.includes('enviado')) return 'enviado';
+    if (norm.includes('proceso') || norm.includes('pendiente')) return 'pendiente';
+    return '';
+}
+
 async function sincronizarGuiasProveedor() {
     try {
         const storeKey = 'google_sheets_webhook_url_' + (sessionInfo.store || 'monos');
@@ -830,7 +839,8 @@ async function sincronizarGuiasProveedor() {
             const colA = normSinTildes(row.colA || '');
             const colB = normSinTildes(row.colB || '');
             const { guia, transportadora } = extraerGuiaYTransportadora(row.colJ);
-            if (!colB || !guia) continue;
+            const estadoColK = mapearEstadoProveedor(row.colK);
+            if (!colB || (!guia && !estadoColK)) continue;
 
             const matches = dbVentas.filter(v => {
                 const vCli = normSinTildes(v.cliente);
@@ -838,15 +848,25 @@ async function sincronizarGuiasProveedor() {
                 if (!sameClient) return false;
                 if (colA && v.producto && !colA.includes(normSinTildes(v.producto))) return false;
                 const curGuia = String(v.guia || '').trim();
-                return !curGuia || /[a-zA-Z]/.test(curGuia);
+                const needGuia = Boolean(guia) && (!curGuia || /[a-zA-Z]/.test(curGuia));
+                const curEst = (!v.estado || v.estado === 'Sin enviar') ? 'pendiente' : String(v.estado).toLowerCase();
+                const needEstado = Boolean(estadoColK) && curEst !== 'cambio' && curEst !== estadoColK;
+                return needGuia || needEstado;
             });
 
             for (const v of matches) {
-                v.guia = guia;
-                if (transportadora) {
-                    v.transportadora = transportadora;
-                    if (!v.extra_data || typeof v.extra_data !== 'object') v.extra_data = {};
-                    v.extra_data.transportadora = transportadora;
+                const curGuia = String(v.guia || '').trim();
+                if (guia && (!curGuia || /[a-zA-Z]/.test(curGuia))) {
+                    v.guia = guia;
+                    if (transportadora) {
+                        v.transportadora = transportadora;
+                        if (!v.extra_data || typeof v.extra_data !== 'object') v.extra_data = {};
+                        v.extra_data.transportadora = transportadora;
+                    }
+                }
+                const curEst = (!v.estado || v.estado === 'Sin enviar') ? 'pendiente' : String(v.estado).toLowerCase();
+                if (estadoColK && curEst !== 'cambio' && curEst !== estadoColK) {
+                    v.estado = estadoColK;
                 }
                 await fetch('/api/ventas', {
                     method: 'POST',
