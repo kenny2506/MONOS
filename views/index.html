@@ -1631,12 +1631,19 @@
                 </button>
             </div>
 
-            <!-- Acción Rápida: Avisar por WhatsApp -->
-            <button type="button" id="btnRastreoWhatsApp" onclick="enviarGuiaWhatsAppModal()" class="btn"
-                style="width:100%; background:#25d366; color:#06080c; font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; gap:8px; padding:12px; border-radius:12px; border:none; box-shadow:0 0 16px rgba(37, 211, 102, 0.25); cursor:pointer;">
-                <i data-lucide="message-circle" style="width:18px; height:18px;"></i>
-                Notificar Guía al Cliente por WhatsApp en 1 Clic
-            </button>
+            <!-- Acción Rápida: Avisar por WhatsApp + Tarjeta de Puntos -->
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" id="btnRastreoWhatsApp" onclick="enviarGuiaWhatsAppModal()" class="btn"
+                    style="flex:1; min-width:180px; background:#25d366; color:#06080c; font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; gap:8px; padding:12px; border-radius:12px; border:none; box-shadow:0 0 16px rgba(37, 211, 102, 0.25); cursor:pointer;">
+                    <i data-lucide="message-circle" style="width:18px; height:18px;"></i>
+                    Notificar Guía al Cliente por WhatsApp en 1 Clic
+                </button>
+                <button type="button" id="btnRastreoTarjetaPuntos" onclick="abrirTarjetaPuntosModalRastreo()" class="btn"
+                    style="flex:1; min-width:150px; background:#f59e0b; color:#06080c; font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; gap:8px; padding:12px; border-radius:12px; border:none; box-shadow:0 0 16px rgba(245, 158, 11, 0.25); cursor:pointer;">
+                    <i data-lucide="award" style="width:18px; height:18px;"></i>
+                    Tarjeta de Puntos
+                </button>
+            </div>
         </div>
     </div>
 

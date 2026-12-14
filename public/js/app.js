@@ -1916,6 +1916,7 @@ function refrescar() {
         const hiddenChildChecks = items.slice(1).map(it => `<input type="checkbox" class="proveedor-checkbox" value="${it.id}" data-id="${it.id}" style="display:none;">`).join('');
 
         const mainRow = `
+        <tr class="${rowClass}">
         <tr class="${rowClass}" ${hasMultiple ? `style="cursor:pointer;" onclick="if(!event.target.closest('input, select, button, a, img')) toggleOrderGroup('${escapeAttr(group.key)}')"` : ''}>
             <td data-label="Sel." style="position:relative;">${topLeftBubble}<input type="checkbox" class="proveedor-checkbox" value="${v.id}" data-id="${v.id}" style="width:18px; height:18px; accent-color: var(--primary); cursor:pointer;" onchange="toggleGroupCheckbox(this, '${escapeAttr(idsCsv)}')">${isGroupOpen ? '' : hiddenChildChecks}</td>
             <td data-label="Img"><img src="${v.foto}" class="img-mini" onclick="previewImg(this.src)"></td>
@@ -2000,26 +2001,69 @@ function refrescar() {
         if (v.fecha) loyaltyMap[key].dates.add(v.fecha);
     });
 
-    const redemptionClients = Object.values(loyaltyMap).filter(c => c.dates.size >= 10);
+    const allLoyaltyClients = Object.values(loyaltyMap);
+    const redemptionClients = allLoyaltyClients.filter(c => c.dates.size >= 10);
+    const point5Clients = allLoyaltyClients.filter(c => c.dates.size >= 5 && c.dates.size < 10);
+    const nearPoint5Clients = allLoyaltyClients.filter(c => c.dates.size === 4);
     const alertBanner = document.getElementById('redemptionAlertBanner');
     if (alertBanner) {
+        const banners = [];
         if (redemptionClients.length > 0) {
             const namesList = redemptionClients.map(c => `<strong>${c.n}</strong> (${c.dates.size} pedidos)`).join(', ');
-            alertBanner.innerHTML = `
+            banners.push(`
                 <div class="redemption-banner">
                     <div style="display:flex; align-items:center; gap:10px; font-size:13px; color:var(--text-main);">
                         <i data-lucide="gift" style="color:#f59e0b; width:24px; height:24px; flex-shrink:0;"></i>
                         <div>
-                            <span style="font-weight:800; color:#f59e0b; text-transform:uppercase;">¡Meta de Redención Alcanzada!</span><br>
-                            Los siguientes clientes han alcanzado o superado 10 pedidos: ${namesList}.
+                            <span style="font-weight:800; color:#f59e0b; text-transform:uppercase;">¡Meta 10 Alcanzada!</span><br>
+                            Clientes con 10+ pedidos: ${namesList}.
                         </div>
                     </div>
                     <button class="btn btn-primary" style="width:auto; padding:6px 14px; font-size:11px; margin:0;" onclick="switchTab('clientes')">
                         <i data-lucide="award" class="lucide-sm"></i> Ver Clientes
                     </button>
                 </div>
-            `;
+            `);
+        }
+        if (point5Clients.length > 0) {
+            const names5 = point5Clients.map(c => `<strong>${c.n}</strong> (${c.dates.size}/10)`).join(', ');
+            banners.push(`
+                <div class="redemption-banner" style="border-color:rgba(16,185,129,0.45); background:rgba(16,185,129,0.08);">
+                    <div style="display:flex; align-items:center; gap:10px; font-size:13px; color:var(--text-main);">
+                        <i data-lucide="shirt" style="color:#10b981; width:24px; height:24px; flex-shrink:0;"></i>
+                        <div>
+                            <span style="font-weight:800; color:#10b981; text-transform:uppercase;">¡Meta 5 Alcanzada — Camiseta Gratis!</span><br>
+                            Ya ganaron su camiseta gratis: ${names5}.
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" style="width:auto; padding:6px 14px; font-size:11px; margin:0;" onclick="switchTab('clientes')">
+                        <i data-lucide="award" class="lucide-sm"></i> Ver Clientes
+                    </button>
+                </div>
+            `);
+        }
+        if (nearPoint5Clients.length > 0) {
+            const names4 = nearPoint5Clients.map(c => `<strong>${c.n}</strong> (4/5)`).join(', ');
+            banners.push(`
+                <div class="redemption-banner" style="border-color:rgba(99,102,241,0.45); background:rgba(99,102,241,0.08);">
+                    <div style="display:flex; align-items:center; gap:10px; font-size:13px; color:var(--text-main);">
+                        <i data-lucide="sparkles" style="color:#818cf8; width:22px; height:22px; flex-shrink:0;"></i>
+                        <div>
+                            <span style="font-weight:800; color:#818cf8; text-transform:uppercase;">¡Próximos al Punto 5 (Camiseta Gratis)!</span><br>
+                            A 1 pedido de su camiseta gratis: ${names4}.
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" style="width:auto; padding:6px 14px; font-size:11px; margin:0;" onclick="switchTab('clientes')">
+                        <i data-lucide="award" class="lucide-sm"></i> Ver Clientes
+                    </button>
+                </div>
+            `);
+        }
+
+        if (banners.length > 0) {
+            alertBanner.innerHTML = `<div style="display:flex; flex-direction:column; gap:8px;">${banners.join('')}</div>`;
             alertBanner.style.display = 'block';
+            if (window.lucide) window.lucide.createIcons();
         } else {
             alertBanner.style.display = 'none';
         }

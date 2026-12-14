@@ -118,7 +118,7 @@ function openLoyalty(name, count) {
         alertBox.innerHTML = "¡META DE 10 ALCANZADA! PREMIO REDIMIBLE ⭐";
         alertBox.classList.add('full-loyalty-blink');
     } else if (count >= 5) {
-        alertBox.innerHTML = `<span id="loyaltyCountText">${count}</span> / 10 PUNTOS ACUMULADOS (¡META 5 ALCANZADA! 🎉)`;
+        alertBox.innerHTML = `<span id="loyaltyCountText">${count}</span> / 10 PUNTOS (¡META 5: CAMISETA GRATIS! 👕)`;
     } else {
         alertBox.innerHTML = `<span id="loyaltyCountText">${count}</span> / 10 PUNTOS ACUMULADOS`;
     }
@@ -161,21 +161,32 @@ async function downloadLoyaltyCard() {
     }
 }
 
-function abrirTarjetaPuntosSeleccionado() {
-    const checked = document.querySelector('.proveedor-checkbox:checked');
-    if (!checked) return showToast('Selecciona al menos un registro');
-    const venta = dbVentas.find(v => String(v.id) === String(checked.value));
-    if (!venta || !venta.cliente) return showToast('Cliente no encontrado');
-
-    const cliNorm = venta.cliente.toLowerCase().trim();
+function abrirTarjetaPorCliente(nombreCliente) {
+    const cliNorm = String(nombreCliente || '').toLowerCase().trim();
+    if (!cliNorm) return showToast('Cliente no encontrado');
     const dates = new Set();
     dbVentas.forEach(v => {
         if ((v.cliente || '').toLowerCase().trim() === cliNorm && v.fecha) {
             dates.add(v.fecha);
         }
     });
-    openLoyalty(venta.cliente, dates.size);
+    openLoyalty(nombreCliente, dates.size);
     if (window.lucide) window.lucide.createIcons();
+}
+
+function abrirTarjetaPuntosSeleccionado() {
+    const checked = document.querySelector('.proveedor-checkbox:checked');
+    if (!checked) return showToast('Selecciona al menos un registro');
+    const venta = dbVentas.find(v => String(v.id) === String(checked.value));
+    if (!venta || !venta.cliente) return showToast('Cliente no encontrado');
+    abrirTarjetaPorCliente(venta.cliente);
+}
+
+function abrirTarjetaPuntosModalRastreo() {
+    const cli = (_currentRastreo && _currentRastreo.cliente) ? _currentRastreo.cliente : '';
+    if (!cli) return showToast('Cliente no disponible');
+    if (typeof cerrarModalRastreo === 'function') cerrarModalRastreo();
+    abrirTarjetaPorCliente(cli);
 }
 
 async function enviarTarjetaPuntosWhatsApp() {
