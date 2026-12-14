@@ -3228,6 +3228,32 @@ function copiarGuiaModal() {
     }
 }
 
+function getTrackingInfo(carrier, guia) {
+    const g = String(guia || '').trim();
+    const enc = encodeURIComponent(g);
+    const c = String(carrier || '').trim().toLowerCase();
+    switch (c) {
+        case 'interrapidisimo':
+            return { url: `https://siguetuenvio.interrapidisimo.com/${enc}`, msg: `🚚 Consultando guía ${g} en Inter Rapidísimo...`, hasDirectGuia: true };
+        case 'envia':
+            return { url: `https://envia.co/rastreo/?guia=${enc}`, msg: `🚚 Consultando guía ${g} en Envía...`, hasDirectGuia: true };
+        case 'servientrega':
+            return { url: 'https://www.servientrega.com/wps/portal/rastreo-envio', msg: `📋 Guía ${g} copiada. Se abrió Servientrega.`, hasDirectGuia: false };
+        case 'coordinadora':
+            return { url: 'https://coordinadora.com/rastreo/rastreo-de-guia/', msg: `📋 Guía ${g} copiada. Se abrió Coordinadora.`, hasDirectGuia: false };
+        case 'tcc':
+            return { url: `https://tcc.com.co/rastreo/?guia=${enc}`, msg: `🚚 Consultando guía ${g} en TCC...`, hasDirectGuia: true };
+        case 'fedex':
+            return { url: `https://www.fedex.com/fedextrack/?trknbr=${enc}&trkqual=2461287000~${enc}~FX`, msg: `🚚 Consultando guía ${g} en FedEx...`, hasDirectGuia: true };
+        case 'google':
+        default: {
+            const carrierLabel = getCarrierName(c);
+            const queryStr = carrierLabel !== 'Transportadora' ? `${carrierLabel} rastreo guia ${g}` : `rastreo guia ${g}`;
+            return { url: `https://www.google.com/search?q=${encodeURIComponent(queryStr)}`, msg: `🔍 Buscando guía ${g} en Google...`, hasDirectGuia: false };
+        }
+    }
+}
+
 function abrirRastreoWeb(carrier, customGuia) {
     const g = String(customGuia || _currentRastreo.guia || '').trim();
     if (!g) {
@@ -3240,50 +3266,7 @@ function abrirRastreoWeb(carrier, customGuia) {
         navigator.clipboard.writeText(g).catch(() => { });
     }
 
-    let url = '';
-    const enc = encodeURIComponent(g);
-    let msg = '';
-
-    switch (carrier) {
-        case 'interrapidisimo':
-            // Consulta directa de seguimiento en Inter Rapidísimo
-            url = `https://siguetuenvio.interrapidisimo.com/${enc}`;
-            msg = `🚚 Consultando guía ${g} en Inter Rapidísimo...`;
-            break;
-        case 'envia':
-            // Consulta directa Envía con parámetro guía
-            url = `https://envia.co/rastreo?guia=${enc}`;
-            msg = `🚚 Consultando guía ${g} en Envía...`;
-            break;
-        case 'servientrega':
-            // Portal oficial Servientrega
-            url = 'https://www.servientrega.com/wps/portal/rastreo-envio';
-            msg = `📋 Guía ${g} copiada. Se abrió Servientrega.`;
-            break;
-        case 'coordinadora':
-            // Portal oficial Coordinadora
-            url = 'https://coordinadora.com/rastreo/rastreo-de-guia/';
-            msg = `📋 Guía ${g} copiada. Se abrió Coordinadora.`;
-            break;
-        case 'tcc':
-            // Consulta directa TCC
-            url = `https://tcc.com.co/rastreo/?guia=${enc}`;
-            msg = `🚚 Consultando guía ${g} en TCC...`;
-            break;
-        case 'fedex':
-            // Consulta directa FedEx
-            url = `https://www.fedex.com/fedextrack/?trknbr=${enc}&trkqual=2461287000~${enc}~FX`;
-            msg = `🚚 Consultando guía ${g} en FedEx...`;
-            break;
-        case 'google':
-        default:
-            const carrierLabel = getCarrierName(carrier);
-            const queryStr = carrierLabel !== 'Transportadora' ? `${carrierLabel} rastreo guia ${g}` : `rastreo guia ${g}`;
-            url = `https://www.google.com/search?q=${encodeURIComponent(queryStr)}`;
-            msg = `🔍 Buscando guía ${g} en Google...`;
-            break;
-    }
-
+    const { url, msg } = getTrackingInfo(carrier, g);
     showToast(msg);
     window.open(url, '_blank', 'noopener,noreferrer');
 }
@@ -3315,10 +3298,9 @@ async function cambiarTransportadoraModal(nuevaTransp) {
 }
 
 function enviarGuiaWhatsAppModal() {
-    const g = _currentRastreo.guia;
-    const cli = _currentRastreo.cliente;
+    const g = String(_currentRastreo.guia || '').trim();
+    const cli = String(_currentRastreo.cliente || '').trim();
     const tel = _currentRastreo.telefono;
-    const prod = _currentRastreo.producto;
 
     if (!g) {
         showToast('⚠️ No hay número de guía');
@@ -3330,10 +3312,21 @@ function enviarGuiaWhatsAppModal() {
         phoneClean = '57' + phoneClean;
     }
 
-    const saludo = cli ? `Hola ${cli}! 👋` : `Hola! 👋`;
-    const detalleProd = prod ? ` de tu pedido (${prod})` : ` de tu pedido`;
-    const carrierName = _currentRastreo.transportadora ? ` por ${getCarrierName(_currentRastreo.transportadora)}` : '';
-    const mensaje = `${saludo} Te escribimos de Monos para confirmarte que tu paquete ya va en camino${carrierName} 📦\n\nNúmero de Guía: ${g}\n\nPuedes consultar el estado del envío con la transportadora. ¡Quedamos atentos a cualquier duda!`;
+    const primerNombre = cli ? cli.split(/\s+/)[0] : '';
+    const saludo = primerNombre
+        ? `¡Holaaa! ${primerNombre} 🖤 Esperamos que estés increíble.`
+        : `¡Holaaa! 🖤 Esperamos que estés increíble.`;
+
+    let carrier = String(_currentRastreo.transportadora || '').trim().toLowerCase();
+    if (!carrier && /^70\d{8,12}$/.test(g)) carrier = 'interrapidisimo';
+
+    let guiaTexto = g;
+    if (carrier) {
+        const info = getTrackingInfo(carrier, g);
+        guiaTexto = info.hasDirectGuia ? info.url : `${g} (${info.url})`;
+    }
+
+    const mensaje = `${saludo}\n¡Tu pedido ya está en camino! 📦✨\nTe compartimos tu número de guía para que puedas hacerle seguimiento:\n\nNúmero de guía: ${guiaTexto}\nTiempo estimado de entrega: 2 días hábiles.\n\nSi llega a presentarse algún retraso, puede deberse a inconvenientes en la vía o condiciones climáticas. De todas formas, estaremos pendientes de tu pedido.\nPor favor, nos avisas Cuando lo tengas en tus manos. Esperamos que te guste muchísimo y disfrutes tu compra. 🖤\n\nThank you for shopping with MONOS_INC.`;
 
     if (phoneClean) {
         const waUrl = `https://wa.me/${phoneClean}?text=${encodeURIComponent(mensaje)}`;
