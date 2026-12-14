@@ -1614,6 +1614,8 @@ function toggleGroupCheckbox(masterChk, idsCsv) {
     if (btnEl) btnEl.style.display = anyChecked ? 'inline-flex' : 'none';
     const btnG = document.getElementById('btnGenerarGuia');
     if (btnG) btnG.style.display = anyChecked ? 'inline-flex' : 'none';
+    const btnT = document.getElementById('btnTarjetaPuntos');
+    if (btnT) btnT.style.display = anyChecked ? 'inline-flex' : 'none';
     const btnE = document.getElementById('btnEnviarProveedor');
     if (btnE) btnE.style.display = (anyChecked && window._isMonosStore) ? 'inline-flex' : 'none';
 }
@@ -1634,6 +1636,8 @@ function syncMobileCheck(idsCsv, checked) {
         if (btnEl) btnEl.style.display = anyChecked ? 'inline-flex' : 'none';
         const btnG = document.getElementById('btnGenerarGuia');
         if (btnG) btnG.style.display = anyChecked ? 'inline-flex' : 'none';
+        const btnT = document.getElementById('btnTarjetaPuntos');
+        if (btnT) btnT.style.display = anyChecked ? 'inline-flex' : 'none';
         const btnE = document.getElementById('btnEnviarProveedor');
         if (btnE) btnE.style.display = (anyChecked && window._isMonosStore) ? 'inline-flex' : 'none';
     }

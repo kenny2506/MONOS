@@ -186,6 +186,9 @@
             <button id="btnGenerarGuia" class="btn btn-outline"
                 style="border-color:#16a34a; color:#4ade80; width:auto; white-space:nowrap; padding: 8px 14px; font-size: 11px; margin-top:0; display:none;"
                 onclick="abrirModalGuia()"><i data-lucide="tag"></i> Generar guía</button>
+            <button id="btnTarjetaPuntos" class="btn btn-outline"
+                style="border-color:#f59e0b; color:#fbbf24; width:auto; white-space:nowrap; padding: 8px 14px; font-size: 11px; margin-top:0; display:none;"
+                onclick="abrirTarjetaPuntosSeleccionado()"><i data-lucide="award"></i> Tarjeta de puntos</button>
             <button id="btnEnviarProveedor" class="btn btn-primary"
                 style="width:auto; white-space:nowrap; padding: 8px 14px; font-size: 11px; margin-top:0; display:none;"
                 onclick="enviarProveedor(event)" oncontextmenu="enviarProveedor(event)"><i data-lucide="package"></i>
@@ -658,9 +661,14 @@
                 </div>
             </div>
 
-            <button class="btn-download-wallet" onclick="downloadLoyaltyCard(); event.stopPropagation();">
-                <i data-lucide="download"></i> Descargar Tarjeta para Cliente
-            </button>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                <button class="btn-download-wallet" onclick="downloadLoyaltyCard(); event.stopPropagation();">
+                    <i data-lucide="download"></i> Descargar Tarjeta para Cliente
+                </button>
+                <button class="btn-download-wallet" style="background:#25d366; color:#06080c;" onclick="enviarTarjetaPuntosWhatsApp(); event.stopPropagation();">
+                    <i data-lucide="message-circle"></i> Enviar por WhatsApp
+                </button>
+            </div>
         </div>
     </div>
 

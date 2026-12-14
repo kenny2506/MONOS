@@ -73,7 +73,12 @@ function closeLoyalty(e) {
     }
 }
 
+let _currentLoyaltyClient = { name: '', count: 0, telefono: '' };
+
 function openLoyalty(name, count) {
+    const cliNorm = String(name || '').toLowerCase().trim();
+    const matchSale = Array.isArray(dbVentas) ? dbVentas.find(v => (v.cliente || '').toLowerCase().trim() === cliNorm && v.telefono) : null;
+    _currentLoyaltyClient = { name, count, telefono: matchSale ? matchSale.telefono : '' };
     const isV = sessionInfo.store === 'vinilos' || sessionInfo.store === 'redkat';
     const overlay = document.getElementById('loyaltyOverlay');
     const card = document.getElementById('walletCard');
@@ -153,5 +158,40 @@ async function downloadLoyaltyCard() {
         alert("Error al procesar la imagen.");
     } finally {
         if (closeBtn) closeBtn.style.visibility = 'visible';
+    }
+}
+
+function abrirTarjetaPuntosSeleccionado() {
+    const checked = document.querySelector('.proveedor-checkbox:checked');
+    if (!checked) return showToast('Selecciona al menos un registro');
+    const venta = dbVentas.find(v => String(v.id) === String(checked.value));
+    if (!venta || !venta.cliente) return showToast('Cliente no encontrado');
+
+    const cliNorm = venta.cliente.toLowerCase().trim();
+    const dates = new Set();
+    dbVentas.forEach(v => {
+        if ((v.cliente || '').toLowerCase().trim() === cliNorm && v.fecha) {
+            dates.add(v.fecha);
+        }
+    });
+    openLoyalty(venta.cliente, dates.size);
+    if (window.lucide) window.lucide.createIcons();
+}
+
+async function enviarTarjetaPuntosWhatsApp() {
+    await downloadLoyaltyCard();
+    const { name, count, telefono } = _currentLoyaltyClient;
+    let phoneClean = String(telefono || '').replace(/\D/g, '');
+    if (phoneClean.length === 10 && phoneClean.startsWith('3')) {
+        phoneClean = '57' + phoneClean;
+    }
+    const msg = count >= 10
+        ? `¡Hola ${name}! 🎉 Ya completaste tus ${count}/10 puntos en tu Tarjeta Monos Club y tienes tu premio listo para redimir ⭐`
+        : `¡Hola ${name}! 👋 Aquí tienes tu Tarjeta de Puntos Monos Club actualizada (${count}/10 puntos acumulados) 🎁`;
+
+    if (phoneClean) {
+        window.open(`https://wa.me/${phoneClean}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    } else {
+        showToast('Tarjeta descargada. El cliente no tiene teléfono registrado.');
     }
 }
