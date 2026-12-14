@@ -25,6 +25,13 @@ function renderLealtad() {
         );
     }
 
+    const clientsBanner = document.getElementById('clientsAlertBanner');
+    if (clientsBanner && typeof buildLoyaltyBannersHtml === 'function') {
+        const html = buildLoyaltyBannersHtml(Object.values(map), false);
+        clientsBanner.innerHTML = html;
+        clientsBanner.style.display = html ? 'block' : 'none';
+    }
+
     const listContainer = document.getElementById('loyaltyList');
     if (!listContainer) return;
 
@@ -32,12 +39,15 @@ function renderLealtad() {
         const pointsCount = c.dates.size;
         const isFull = pointsCount >= 10;
         const isHalf = pointsCount >= 5 && pointsCount < 10;
+        const isNear5 = pointsCount === 4;
 
         let badgeHtml = '';
         if (isFull) {
             badgeHtml = `<span class="loyalty-badge badge-level-10"><i data-lucide="award" class="lucide-sm"></i> Meta 10 Alcanzada</span>`;
         } else if (isHalf) {
-            badgeHtml = `<span class="loyalty-badge badge-level-5"><i data-lucide="star" class="lucide-sm"></i> Meta 5 Alcanzada</span>`;
+            badgeHtml = `<span class="loyalty-badge badge-level-5"><i data-lucide="shirt" class="lucide-sm"></i> Meta 5: Camiseta Gratis</span>`;
+        } else if (isNear5) {
+            badgeHtml = `<span class="loyalty-badge" style="background:rgba(99,102,241,0.18); color:#818cf8; border:1px solid rgba(99,102,241,0.4);"><i data-lucide="sparkles" class="lucide-sm"></i> A 1 de Camiseta Gratis</span>`;
         }
 
         let miniDots = "";
