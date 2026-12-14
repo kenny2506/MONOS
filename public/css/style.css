@@ -1338,6 +1338,57 @@ tr.data-row.row-cambio:hover td {
     letter-spacing: 0.5px;
 }
 
+.loyalty-actions-wrap {
+    width: 100%;
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.loyalty-actions-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.btn-loyalty-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 800;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    white-space: nowrap;
+}
+.btn-loyalty-action:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+.btn-loyalty-action:active {
+    transform: scale(0.98);
+}
+.btn-loyalty-wa {
+    background: #25d366;
+    color: #06080c;
+    box-shadow: 0 4px 14px rgba(37, 211, 102, 0.28);
+}
+.btn-loyalty-share {
+    background: #6366f1;
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(99, 102, 241, 0.28);
+}
+.btn-loyalty-dl {
+    background: rgba(15, 23, 42, 0.92);
+    color: #f8fafc;
+    border-color: rgba(255, 255, 255, 0.18);
+}
+
 .full-loyalty-blink {
     animation: loyalty-blink 1s infinite alternate;
 }
