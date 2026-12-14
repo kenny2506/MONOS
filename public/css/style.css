@@ -1007,11 +1007,38 @@ select:focus {
 }
 
 .table-window {
-    max-height: 850px;
-    height: calc(100vh - 280px);
-    min-height: 520px;
+    max-height: 760px;
+    height: calc(100vh - 300px);
+    min-height: 360px;
     overflow-y: auto;
-    padding-right: 5px;
+    overflow-x: auto;
+    padding-right: 6px;
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(99, 102, 241, 0.45) transparent;
+}
+.table-window::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+.table-window::-webkit-scrollbar-track {
+    background: transparent;
+}
+.table-window::-webkit-scrollbar-thumb {
+    background: rgba(99, 102, 241, 0.38);
+    border-radius: 999px;
+}
+.table-window::-webkit-scrollbar-thumb:hover {
+    background: rgba(99, 102, 241, 0.7);
+}
+.table-window thead th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--card);
+    padding-top: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
 }
 
 table {
