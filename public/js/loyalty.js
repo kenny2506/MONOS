@@ -138,17 +138,14 @@ function openLoyalty(name, count) {
     card.className = 'loyalty-card-modal animated-entry';
 }
 
-async function downloadLoyaltyCard() {
+async function generateLoyaltyCardDataUrl() {
     const card = document.getElementById('walletCard');
     const closeBtn = card.querySelector('.close-loyalty');
-    const name = document.getElementById('loyaltyClientName').innerText;
-
     if (closeBtn) closeBtn.style.visibility = 'hidden';
 
     try {
         const originalTransform = card.style.transform;
         card.style.transform = 'none';
-
         const canvas = await html2canvas(card, {
             backgroundColor: null,
             scale: 2,
@@ -156,18 +153,24 @@ async function downloadLoyaltyCard() {
             useCORS: true,
             allowTaint: true
         });
-
         card.style.transform = originalTransform;
+        return canvas.toDataURL('image/png');
+    } finally {
+        if (closeBtn) closeBtn.style.visibility = 'visible';
+    }
+}
 
+async function downloadLoyaltyCard() {
+    const name = document.getElementById('loyaltyClientName').innerText;
+    try {
+        const dataUrl = await generateLoyaltyCardDataUrl();
         const link = document.createElement('a');
         link.download = `lealtad_${name.toLowerCase().replace(/\s+/g, '_')}.png`;
-        link.href = canvas.toDataURL('image/png');
+        link.href = dataUrl;
         link.click();
     } catch (e) {
         console.error("Error generating image:", e);
         alert("Error al procesar la imagen.");
-    } finally {
-        if (closeBtn) closeBtn.style.visibility = 'visible';
     }
 }
 
@@ -200,19 +203,46 @@ function abrirTarjetaPuntosModalRastreo() {
 }
 
 async function enviarTarjetaPuntosWhatsApp() {
-    await downloadLoyaltyCard();
     const { name, count, telefono } = _currentLoyaltyClient;
     let phoneClean = String(telefono || '').replace(/\D/g, '');
     if (phoneClean.length === 10 && phoneClean.startsWith('3')) {
         phoneClean = '57' + phoneClean;
     }
+    if (!phoneClean) {
+        showToast('⚠️ El cliente no tiene teléfono registrado.');
+        return;
+    }
+
     const msg = count >= 10
         ? `¡Hola ${name}! 🎉 Ya completaste tus ${count}/10 puntos en tu Tarjeta Monos Club y tienes tu premio listo para redimir ⭐`
-        : `¡Hola ${name}! 👋 Aquí tienes tu Tarjeta de Puntos Monos Club actualizada (${count}/10 puntos acumulados) 🎁`;
+        : (count >= 5
+            ? `¡Hola ${name}! 🎉 Alcanzaste ${count}/10 puntos en tu Tarjeta Monos Club y ya ganaste tu Camiseta Gratis 👕`
+            : `¡Hola ${name}! 👋 Aquí tienes tu Tarjeta de Puntos Monos Club actualizada (${count}/10 puntos acumulados) 🎁`);
 
-    if (phoneClean) {
-        window.open(`https://wa.me/${phoneClean}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
-    } else {
-        showToast('Tarjeta descargada. El cliente no tiene teléfono registrado.');
+    try {
+        showToast('Generando y enviando tarjeta por WhatsApp...');
+        const dataUrl = await generateLoyaltyCardDataUrl();
+        const fileName = `lealtad_${String(name || 'cliente').toLowerCase().replace(/\s+/g, '_')}.png`;
+
+        const res = await fetch('/api/whatsapp/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                phone: phoneClean,
+                message: msg,
+                media: { base64: dataUrl, mimetype: 'image/png', fileName }
+            })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+            showToast(`✅ Tarjeta de puntos enviada por WhatsApp a ${name}`);
+            return;
+        }
+        // Fallback si WhatsApp interno (Baileys) no está conectado
+        window.location.href = `https://wa.me/${phoneClean}?text=${encodeURIComponent(msg)}`;
+        showToast(`⚠️ WhatsApp interno desconectado (${data.error || 'abre tu sesión en WhatsApp'}). Abriendo enlace directo...`);
+    } catch (e) {
+        console.error('Error enviando tarjeta por WhatsApp:', e);
+        showToast('Error al enviar la tarjeta por WhatsApp');
     }
 }
