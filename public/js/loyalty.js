@@ -84,8 +84,21 @@ function closeLoyalty(e) {
 }
 
 let _currentLoyaltyClient = { name: '', count: 0, telefono: '' };
+const _loyaltyImgCache = {};
+
+function loadLoyaltyImg(src) {
+    if (_loyaltyImgCache[src] && _loyaltyImgCache[src].complete) return Promise.resolve(_loyaltyImgCache[src]);
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => { _loyaltyImgCache[src] = img; resolve(img); };
+        img.onerror = () => resolve(null);
+        img.src = encodeURI(src);
+    });
+}
 
 function openLoyalty(name, count) {
+    ['/wallet_card.jpg', '/bana.png', '/Capa 3.png', '/nnnb.png'].forEach(loadLoyaltyImg);
     const cliNorm = String(name || '').toLowerCase().trim();
     const matchSale = Array.isArray(dbVentas) ? dbVentas.find(v => (v.cliente || '').toLowerCase().trim() === cliNorm && v.telefono) : null;
     _currentLoyaltyClient = { name, count, telefono: matchSale ? matchSale.telefono : '' };
@@ -139,25 +152,91 @@ function openLoyalty(name, count) {
 }
 
 async function generateLoyaltyCardDataUrl() {
-    const card = document.getElementById('walletCard');
-    const closeBtn = card.querySelector('.close-loyalty');
-    if (closeBtn) closeBtn.style.visibility = 'hidden';
+    const scale = 2;
+    const W = 380 * scale;
+    const H = 454 * scale;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
 
-    try {
-        const originalTransform = card.style.transform;
-        card.style.transform = 'none';
-        const canvas = await html2canvas(card, {
-            backgroundColor: null,
-            scale: 2,
-            logging: false,
-            useCORS: true,
-            allowTaint: true
-        });
-        card.style.transform = originalTransform;
-        return canvas.toDataURL('image/png');
-    } finally {
-        if (closeBtn) closeBtn.style.visibility = 'visible';
+    const count = _currentLoyaltyClient.count || 0;
+    const name = String(_currentLoyaltyClient.name || 'CLIENTE').toUpperCase();
+    const [bg, bana, capa3, nnnb] = await Promise.all([
+        loadLoyaltyImg('/wallet_card.jpg'),
+        loadLoyaltyImg('/bana.png'),
+        loadLoyaltyImg('/Capa 3.png'),
+        loadLoyaltyImg('/nnnb.png')
+    ]);
+
+    // Fondo redondeado de la tarjeta
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(0, 0, W, H, 24 * scale);
+    ctx.clip();
+    if (bg) {
+        ctx.drawImage(bg, 0, 0, W, H);
+    } else {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, W, H);
     }
+
+    // Grilla 5x2 exacta según style.css
+    const gridX = 0.036 * W;
+    const gridY = 0.287 * H;
+    const gridW = 0.926 * W;
+    const gridH = 0.238 * H;
+    const gapY = 16 * scale;
+    const colW = gridW / 5;
+    const rowH = (gridH - gapY) / 2;
+    const stampSize = 36 * scale;
+
+    for (let i = 1; i <= 10; i++) {
+        if (i > count) continue;
+        const idx = i - 1;
+        const col = idx % 5;
+        const row = Math.floor(idx / 5);
+        const cx = gridX + col * colW + colW / 2;
+        const cy = gridY + row * (rowH + gapY) + rowH / 2;
+        const stampImg = i === 5 ? capa3 : (i === 10 ? nnnb : bana);
+        if (stampImg) {
+            ctx.drawImage(stampImg, cx - stampSize / 2, cy - stampSize / 2, stampSize, stampSize);
+        }
+    }
+
+    // Footer: Nombre + Alerta de puntos
+    const statusTxt = count >= 10
+        ? '¡META DE 10 ALCANZADA! PREMIO REDIMIBLE ⭐'
+        : (count >= 5 ? `${count} / 10 PUNTOS (¡META 5: CAMISETA GRATIS! 👕)` : `${count} / 10 PUNTOS ACUMULADOS`);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `900 ${15 * scale}px "Plus Jakarta Sans", Inter, sans-serif`;
+    const nameW = Math.min(W - 40 * scale, ctx.measureText(name).width + 28 * scale);
+    const nameH = 28 * scale;
+    const statusH = 22 * scale;
+    const footerBottom = H - 22 * scale;
+    const statusY = footerBottom - statusH / 2;
+    const nameY = statusY - statusH / 2 - 6 * scale - nameH / 2;
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+    ctx.beginPath();
+    ctx.roundRect(W / 2 - nameW / 2, nameY - nameH / 2, nameW, nameH, 10 * scale);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(name, W / 2, nameY);
+
+    ctx.font = `800 ${10 * scale}px "Plus Jakarta Sans", Inter, sans-serif`;
+    const stW = Math.min(W - 30 * scale, ctx.measureText(statusTxt).width + 24 * scale);
+    ctx.fillStyle = count >= 10 ? 'rgba(245, 158, 11, 0.92)' : 'rgba(0, 0, 0, 0.82)';
+    ctx.beginPath();
+    ctx.roundRect(W / 2 - stW / 2, statusY - statusH / 2, stW, statusH, 8 * scale);
+    ctx.fill();
+    ctx.fillStyle = count >= 10 ? '#111827' : '#34d399';
+    ctx.fillText(statusTxt, W / 2, statusY);
+    ctx.restore();
+
+    return canvas.toDataURL('image/jpeg', 0.92);
 }
 
 async function downloadLoyaltyCard() {
@@ -165,7 +244,7 @@ async function downloadLoyaltyCard() {
     try {
         const dataUrl = await generateLoyaltyCardDataUrl();
         const link = document.createElement('a');
-        link.download = `lealtad_${name.toLowerCase().replace(/\s+/g, '_')}.png`;
+        link.download = `lealtad_${name.toLowerCase().replace(/\s+/g, '_')}.jpg`;
         link.href = dataUrl;
         link.click();
     } catch (e) {
@@ -213,7 +292,7 @@ function getLoyaltySharePayload() {
         : (count >= 5
             ? `¡Hola ${name}! 🎉 Alcanzaste ${count}/10 puntos en tu Tarjeta Monos Club y ya ganaste tu Camiseta Gratis 👕`
             : `¡Hola ${name}! 👋 Aquí tienes tu Tarjeta de Puntos Monos Club actualizada (${count}/10 puntos acumulados) 🎁`);
-    const fileName = `lealtad_${String(name || 'cliente').toLowerCase().replace(/\s+/g, '_')}.png`;
+    const fileName = `lealtad_${String(name || 'cliente').toLowerCase().replace(/\s+/g, '_')}.jpg`;
     return { name, count, phoneClean, msg, fileName };
 }
 
@@ -222,7 +301,7 @@ async function compartirTarjetaAppMovil() {
     try {
         const dataUrl = await generateLoyaltyCardDataUrl();
         const blob = await (await fetch(dataUrl)).blob();
-        const file = new File([blob], fileName, { type: 'image/png' });
+        const file = new File([blob], fileName, { type: 'image/jpeg' });
 
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
             await navigator.share({
@@ -266,7 +345,7 @@ async function enviarTarjetaPuntosWhatsApp() {
             body: JSON.stringify({
                 phone: phoneClean,
                 message: msg,
-                media: { base64: dataUrl, mimetype: 'image/png', fileName }
+                media: { base64: dataUrl, mimetype: 'image/jpeg', fileName }
             })
         });
         const data = await res.json().catch(() => ({}));
