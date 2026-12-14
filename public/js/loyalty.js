@@ -202,27 +202,63 @@ function abrirTarjetaPuntosModalRastreo() {
     abrirTarjetaPorCliente(cli);
 }
 
-async function enviarTarjetaPuntosWhatsApp() {
+function getLoyaltySharePayload() {
     const { name, count, telefono } = _currentLoyaltyClient;
     let phoneClean = String(telefono || '').replace(/\D/g, '');
     if (phoneClean.length === 10 && phoneClean.startsWith('3')) {
         phoneClean = '57' + phoneClean;
     }
-    if (!phoneClean) {
-        showToast('⚠️ El cliente no tiene teléfono registrado.');
-        return;
-    }
-
     const msg = count >= 10
         ? `¡Hola ${name}! 🎉 Ya completaste tus ${count}/10 puntos en tu Tarjeta Monos Club y tienes tu premio listo para redimir ⭐`
         : (count >= 5
             ? `¡Hola ${name}! 🎉 Alcanzaste ${count}/10 puntos en tu Tarjeta Monos Club y ya ganaste tu Camiseta Gratis 👕`
             : `¡Hola ${name}! 👋 Aquí tienes tu Tarjeta de Puntos Monos Club actualizada (${count}/10 puntos acumulados) 🎁`);
+    const fileName = `lealtad_${String(name || 'cliente').toLowerCase().replace(/\s+/g, '_')}.png`;
+    return { name, count, phoneClean, msg, fileName };
+}
+
+async function compartirTarjetaAppMovil() {
+    const { phoneClean, msg, fileName } = getLoyaltySharePayload();
+    try {
+        const dataUrl = await generateLoyaltyCardDataUrl();
+        const blob = await (await fetch(dataUrl)).blob();
+        const file = new File([blob], fileName, { type: 'image/png' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+                files: [file],
+                title: 'Tarjeta de Puntos Monos Club',
+                text: msg
+            });
+            return;
+        }
+        // Fallback en navegadores de escritorio que no soportan compartir archivos
+        const link = document.createElement('a');
+        link.download = fileName;
+        link.href = dataUrl;
+        link.click();
+        if (phoneClean) {
+            window.open(`https://wa.me/${phoneClean}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+        } else {
+            showToast('Imagen descargada (compártela en tu WhatsApp).');
+        }
+    } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        console.error('Error compartiendo tarjeta:', e);
+        showToast('No se pudo abrir el menú de compartir; usa Descargar.');
+    }
+}
+
+async function enviarTarjetaPuntosWhatsApp() {
+    const { name, phoneClean, msg, fileName } = getLoyaltySharePayload();
+    if (!phoneClean) {
+        showToast('⚠️ El cliente no tiene teléfono registrado.');
+        return;
+    }
 
     try {
         showToast('Generando y enviando tarjeta por WhatsApp...');
         const dataUrl = await generateLoyaltyCardDataUrl();
-        const fileName = `lealtad_${String(name || 'cliente').toLowerCase().replace(/\s+/g, '_')}.png`;
 
         const res = await fetch('/api/whatsapp/send', {
             method: 'POST',
@@ -238,7 +274,6 @@ async function enviarTarjetaPuntosWhatsApp() {
             showToast(`✅ Tarjeta de puntos enviada por WhatsApp a ${name}`);
             return;
         }
-        // Fallback si WhatsApp interno (Baileys) no está conectado
         window.location.href = `https://wa.me/${phoneClean}?text=${encodeURIComponent(msg)}`;
         showToast(`⚠️ WhatsApp interno desconectado (${data.error || 'abre tu sesión en WhatsApp'}). Abriendo enlace directo...`);
     } catch (e) {
