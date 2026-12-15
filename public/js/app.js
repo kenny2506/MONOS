@@ -3297,21 +3297,10 @@ async function cambiarTransportadoraModal(nuevaTransp) {
     }
 }
 
-function enviarGuiaWhatsAppModal() {
+function buildGuiaMensaje() {
     const g = String(_currentRastreo.guia || '').trim();
+    if (!g) return '';
     const cli = String(_currentRastreo.cliente || '').trim();
-    const tel = _currentRastreo.telefono;
-
-    if (!g) {
-        showToast('⚠️ No hay número de guía');
-        return;
-    }
-
-    let phoneClean = String(tel || '').replace(/\D/g, '');
-    if (phoneClean.length === 10 && phoneClean.startsWith('3')) {
-        phoneClean = '57' + phoneClean;
-    }
-
     const primerNombre = cli ? cli.split(/\s+/)[0] : '';
     const saludo = primerNombre
         ? `¡Holaaa! ${primerNombre} 🖤 Esperamos que estés increíble.`
@@ -3326,7 +3315,32 @@ function enviarGuiaWhatsAppModal() {
         guiaTexto = info.hasDirectGuia ? info.url : `${g} (${info.url})`;
     }
 
-    const mensaje = `${saludo}\n¡Tu pedido ya está en camino! 📦✨\nTe compartimos tu número de guía para que puedas hacerle seguimiento:\n\nNúmero de guía: ${guiaTexto}\nTiempo estimado de entrega: 2 días hábiles.\n\nSi llega a presentarse algún retraso, puede deberse a inconvenientes en la vía o condiciones climáticas. De todas formas, estaremos pendientes de tu pedido.\nPor favor, nos avisas Cuando lo tengas en tus manos. Esperamos que te guste muchísimo y disfrutes tu compra. 🖤\n\nThank you for shopping with MONOS_INC.`;
+    return `${saludo}\n¡Tu pedido ya está en camino! 📦✨\nTe compartimos tu número de guía para que puedas hacerle seguimiento:\n\nNúmero de guía: ${guiaTexto}\nTiempo estimado de entrega: 2 días hábiles.\n\nSi llega a presentarse algún retraso, puede deberse a inconvenientes en la vía o condiciones climáticas. De todas formas, estaremos pendientes de tu pedido.\nPor favor, nos avisas Cuando lo tengas en tus manos. Esperamos que te guste muchísimo y disfrutes tu compra. 🖤\n\nThank you for shopping with MONOS_INC.`;
+}
+
+function copiarTextoGuiaModal() {
+    const mensaje = buildGuiaMensaje();
+    if (!mensaje) return showToast('⚠️ No hay número de guía');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(mensaje).then(() => {
+            showToast('📋 Texto de guía copiado para Instagram / TikTok');
+        }).catch(() => prompt('Copia el mensaje:', mensaje));
+    } else {
+        prompt('Copia el mensaje:', mensaje);
+    }
+}
+
+function enviarGuiaWhatsAppModal() {
+    const mensaje = buildGuiaMensaje();
+    if (!mensaje) {
+        showToast('⚠️ No hay número de guía');
+        return;
+    }
+
+    let phoneClean = String(_currentRastreo.telefono || '').replace(/\D/g, '');
+    if (phoneClean.length === 10 && phoneClean.startsWith('3')) {
+        phoneClean = '57' + phoneClean;
+    }
 
     if (phoneClean) {
         const waUrl = `https://wa.me/${phoneClean}?text=${encodeURIComponent(mensaje)}`;

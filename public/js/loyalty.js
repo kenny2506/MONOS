@@ -292,6 +292,17 @@ function getLoyaltySharePayload() {
     return { name, count, phoneClean, msg, fileName };
 }
 
+function copiarTextoLoyalty() {
+    const { msg } = getLoyaltySharePayload();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(msg).then(() => {
+            showToast('📋 Texto de tarjeta de puntos copiado para Instagram / TikTok');
+        }).catch(() => prompt('Copia el mensaje:', msg));
+    } else {
+        prompt('Copia el mensaje:', msg);
+    }
+}
+
 async function compartirTarjetaAppMovil() {
     const { phoneClean, msg, fileName } = getLoyaltySharePayload();
     try {

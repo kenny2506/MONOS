@@ -671,6 +671,9 @@
                         <button type="button" class="btn-download-wallet btn-loyalty-action btn-loyalty-wa" onclick="compartirTarjetaAppMovil()">
                             <i data-lucide="message-circle" style="width:16px; height:16px;"></i> WhatsApp
                         </button>
+                        <button type="button" class="btn-download-wallet btn-loyalty-action btn-loyalty-dl" onclick="copiarTextoLoyalty()">
+                            <i data-lucide="copy" style="width:16px; height:16px;"></i> Copiar texto
+                        </button>
                         <button type="button" class="btn-download-wallet btn-loyalty-action btn-loyalty-dl" onclick="downloadLoyaltyCard()">
                             <i data-lucide="download" style="width:16px; height:16px;"></i> Descargar
                         </button>
@@ -1464,13 +1467,17 @@
                 </button>
             </div>
 
-            <!-- Acción Rápida: Avisar por WhatsApp + Tarjeta de Puntos -->
+            <!-- Acción Rápida: Avisar por WhatsApp + Copiar texto + Tarjeta de Puntos -->
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" id="btnRastreoWhatsApp" onclick="enviarGuiaWhatsAppModal()" class="btn" style="flex:1; min-width:160px; background:#25d366; color:#06080c; font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; gap:8px; padding:12px; border-radius:12px; border:none; box-shadow:0 0 16px rgba(37, 211, 102, 0.25); cursor:pointer;">
+                <button type="button" id="btnRastreoWhatsApp" onclick="enviarGuiaWhatsAppModal()" class="btn" style="flex:1; min-width:130px; background:#25d366; color:#06080c; font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; gap:8px; padding:12px; border-radius:12px; border:none; box-shadow:0 0 16px rgba(37, 211, 102, 0.25); cursor:pointer;">
                     <i data-lucide="message-circle" style="width:18px; height:18px;"></i>
                     Notificar guía
                 </button>
-                <button type="button" id="btnRastreoTarjetaPuntos" onclick="abrirTarjetaPuntosModalRastreo()" class="btn" style="flex:1; min-width:150px; background:#f59e0b; color:#06080c; font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; gap:8px; padding:12px; border-radius:12px; border:none; box-shadow:0 0 16px rgba(245, 158, 11, 0.25); cursor:pointer;">
+                <button type="button" id="btnRastreoCopiarTexto" onclick="copiarTextoGuiaModal()" class="btn" style="flex:1; min-width:130px; background:#3b82f6; color:#ffffff; font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; gap:8px; padding:12px; border-radius:12px; border:none; cursor:pointer;">
+                    <i data-lucide="copy" style="width:18px; height:18px;"></i>
+                    Copiar texto
+                </button>
+                <button type="button" id="btnRastreoTarjetaPuntos" onclick="abrirTarjetaPuntosModalRastreo()" class="btn" style="flex:1; min-width:140px; background:#f59e0b; color:#06080c; font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; gap:8px; padding:12px; border-radius:12px; border:none; box-shadow:0 0 16px rgba(245, 158, 11, 0.25); cursor:pointer;">
                     <i data-lucide="award" style="width:18px; height:18px;"></i>
                     Tarjeta de Puntos
                 </button>
