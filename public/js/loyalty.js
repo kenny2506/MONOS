@@ -287,11 +287,7 @@ function getLoyaltySharePayload() {
     if (phoneClean.length === 10 && phoneClean.startsWith('3')) {
         phoneClean = '57' + phoneClean;
     }
-    const msg = count >= 10
-        ? `¡Hola ${name}! 🎉 Ya completaste tus ${count}/10 puntos en tu Tarjeta Monos Club y tienes tu premio listo para redimir ⭐`
-        : (count >= 5
-            ? `¡Hola ${name}! 🎉 Alcanzaste ${count}/10 puntos en tu Tarjeta Monos Club y ya ganaste tu Camiseta Gratis 👕`
-            : `¡Hola ${name}! 👋 Aquí tienes tu Tarjeta de Puntos Monos Club actualizada (${count}/10 puntos acumulados) 🎁`);
+    const msg = `Muchas gracias por tu compra y por apoyar a MONOS INC.\n¡Aquí te compartimos tu tarjeta de puntos! ✨ Sigue acumulando puntos y disfruta de tus próximas recompensas.\n\nGracias por confiar en nosotros. 🖤`;
     const fileName = `lealtad_${String(name || 'cliente').toLowerCase().replace(/\s+/g, '_')}.jpg`;
     return { name, count, phoneClean, msg, fileName };
 }
