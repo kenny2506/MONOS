@@ -1302,14 +1302,21 @@ function prepararEdicion(id) {
         }
     }
 
+    const cfg = getStoreItemConfig();
+    const rawTalla = String(v.talla || '').trim();
+    const normTalla = rawTalla.toLowerCase();
+    const matchedSize = cfg.clothingSizes.find(s => s.toLowerCase() === normTalla);
+    const matchedAcc = cfg.accTypes.find(a => a.toLowerCase() === normTalla);
+    const isAcc = !matchedSize && Boolean(rawTalla) && (Boolean(matchedAcc) || ['maquillaje', 'bolso', 'bufanda', 'accesorio', 'otro'].includes(normTalla));
+
     modalItems = [{
         id: 1,
-        type: 'ropa',
+        type: isAcc ? 'accesorio' : 'ropa',
         name: v.producto || '',
         qty: 1,
-        size: v.talla || 'M',
-        accType: 'Otro',
-        accCustom: '',
+        size: matchedSize || cfg.clothingSizes[0] || 'M',
+        accType: matchedAcc || (isAcc ? 'Otro' : (cfg.accTypes[0] || 'Otro')),
+        accCustom: (isAcc && !matchedAcc) ? rawTalla : '',
         cost: Number(v.costo) || 0,
         price: Number(v.valor) || 0,
         image: v.foto && v.foto !== 'https://via.placeholder.com/50' ? v.foto : null,
@@ -1417,7 +1424,9 @@ async function handleVentaSubmit(e) {
                 id: editingId && modalItems.length === 1 ? editingId : (baseId + idx),
                 fecha: commonData.fecha,
                 producto: prodNombre,
-                talla: item.size || item.accType || 'Única',
+                talla: item.type === 'accesorio'
+                    ? ((item.accType === 'Otro' && item.accCustom && item.accCustom.trim()) ? item.accCustom.trim() : (item.accType || 'Única'))
+                    : (item.size || 'Única'),
                 observacion: item.note ? item.note.trim() : '',
                 pais: commonData.pais,
                 ciudad: commonData.ciudad,

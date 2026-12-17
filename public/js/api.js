@@ -1034,13 +1034,21 @@ async function sincronizarGoogleForms(evt) {
                     if (headerName.includes('DESEAS') || headerName.includes('OTRO')) return;
 
                     const isMakeupHeader = headerName.includes('MAQUILLAJE');
+                    const isBolsoHeader = headerName.includes('BOLSO');
                     const prodName = row[pIdx].trim();
+                    const prodNormLower = normalizar(prodName);
                     let tallaVal = 'Única';
 
                     if (isMakeupHeader) {
                         tallaVal = 'Maquillaje';
+                    } else if (isBolsoHeader) {
+                        tallaVal = 'Bolso';
                     } else if (tIdx !== -1 && row[tIdx] && row[tIdx].trim()) {
                         tallaVal = row[tIdx].trim();
+                    } else if (prodNormLower.includes('maquillaje')) {
+                        tallaVal = 'Maquillaje';
+                    } else if (prodNormLower.includes('bolso')) {
+                        tallaVal = 'Bolso';
                     } else if (sessionInfo.store === 'flores') {
                         tallaVal = 'Maquillaje';
                     }
@@ -1052,16 +1060,19 @@ async function sincronizarGoogleForms(evt) {
                 }
             });
 
-            // 2. Verificar específicamente cualquier otra columna de MAQUILLAJE (1 a 5) que no haya sido mapeada arriba
+            // 2. Verificar específicamente cualquier otra columna de MAQUILLAJE o BOLSO que no haya sido mapeada arriba
             headers.forEach((h, colIdx) => {
-                if (h.includes('MAQUILLAJE') && !h.includes('DESEAS') && !h.includes('OTRO') && row[colIdx] && row[colIdx].trim()) {
+                const isMakeup = h.includes('MAQUILLAJE');
+                const isBolso = h.includes('BOLSO');
+                if ((isMakeup || isBolso) && !h.includes('DESEAS') && !h.includes('OTRO') && row[colIdx] && row[colIdx].trim()) {
                     const prodName = row[colIdx].trim();
+                    const targetTalla = isBolso ? 'Bolso' : 'Maquillaje';
                     // Evitar duplicados si ya se capturó mediante prendaIdxs
-                    const yaRegistrado = prendasDeFila.some(p => p.producto === prodName);
+                    const yaRegistrado = prendasDeFila.some(p => p.producto === prodName && p.talla === targetTalla);
                     if (!yaRegistrado) {
                         prendasDeFila.push({
                             producto: prodName,
-                            talla: 'Maquillaje'
+                            talla: targetTalla
                         });
                     }
                 }
