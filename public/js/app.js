@@ -2102,6 +2102,7 @@ function refrescar() {
     const profitSource = q ? filtrados : dbVentas;
     let gananciaMesActual = 0;
     let gananciaTotalFiltrada = 0;
+    const mesRows = [];
 
     profitSource.forEach(v => {
         const util = (parseFloat(v.valor) || 0) - (parseFloat(v.costo) || 0);
@@ -2110,8 +2111,10 @@ function refrescar() {
         const fV = new Date(v.fecha + "T00:00:00");
         if (!isNaN(fV.getTime()) && fV.getMonth() === curMes && fV.getFullYear() === curAno) {
             gananciaMesActual += util;
+            mesRows.push(v);
         }
     });
+    const ventasMesCount = groupSalesByOrder(mesRows).length;
 
     if (topTEl) {
         topTEl.innerText = formatCOP(gananciaMesActual);
@@ -2119,11 +2122,12 @@ function refrescar() {
     }
     const topTSubEl = document.getElementById('topTSub');
     if (topTSubEl) {
+        const ventasLabel = `${ventasMesCount} ${ventasMesCount === 1 ? 'venta' : 'ventas'}`;
         if (q) {
             const totalColor = gananciaTotalFiltrada >= 0 ? '#10b981' : '#fb7185';
-            topTSubEl.innerHTML = `Mes • Total: <strong style="color:${totalColor};">${formatCOP(gananciaTotalFiltrada)}</strong>`;
+            topTSubEl.innerHTML = `Mes (${ventasLabel}) • Total: <strong style="color:${totalColor};">${formatCOP(gananciaTotalFiltrada)}</strong>`;
         } else {
-            topTSubEl.textContent = 'Mes actual';
+            topTSubEl.innerHTML = `Mes actual • <strong>${ventasLabel}</strong>`;
         }
     }
 
