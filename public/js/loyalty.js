@@ -97,11 +97,12 @@ function loadLoyaltyImg(src) {
     });
 }
 
-function openLoyalty(name, count) {
+function openLoyalty(name, count, fallbackTel = '') {
     ['/wallet_card.jpg', '/bana.png', '/Capa 3.png', '/nnnb.png'].forEach(loadLoyaltyImg);
-    const cliNorm = String(name || '').toLowerCase().trim();
-    const matchSale = Array.isArray(dbVentas) ? dbVentas.find(v => (v.cliente || '').toLowerCase().trim() === cliNorm && v.telefono) : null;
-    _currentLoyaltyClient = { name, count, telefono: matchSale ? matchSale.telefono : '' };
+    const normFn = typeof normalizar === 'function' ? normalizar : (s) => String(s || '').toLowerCase().trim();
+    const cliNorm = normFn(name);
+    const matchSale = Array.isArray(dbVentas) ? dbVentas.find(v => normFn(v.cliente) === cliNorm && v.telefono) : null;
+    _currentLoyaltyClient = { name, count, telefono: (matchSale && matchSale.telefono) ? matchSale.telefono : (fallbackTel || '') };
     const isV = sessionInfo.store === 'vinilos' || sessionInfo.store === 'redkat';
     const overlay = document.getElementById('loyaltyOverlay');
     const card = document.getElementById('walletCard');
@@ -253,16 +254,19 @@ async function downloadLoyaltyCard() {
     }
 }
 
-function abrirTarjetaPorCliente(nombreCliente) {
-    const cliNorm = String(nombreCliente || '').toLowerCase().trim();
+function abrirTarjetaPorCliente(nombreCliente, fallbackTel = '') {
+    const normFn = typeof normalizar === 'function' ? normalizar : (s) => String(s || '').toLowerCase().trim();
+    const cliNorm = normFn(nombreCliente);
     if (!cliNorm) return showToast('Cliente no encontrado');
     const dates = new Set();
+    let foundTel = fallbackTel || '';
     dbVentas.forEach(v => {
-        if ((v.cliente || '').toLowerCase().trim() === cliNorm && v.fecha) {
-            dates.add(v.fecha);
+        if (normFn(v.cliente) === cliNorm) {
+            if (v.fecha) dates.add(v.fecha);
+            if (!foundTel && v.telefono) foundTel = v.telefono;
         }
     });
-    openLoyalty(nombreCliente, dates.size);
+    openLoyalty(nombreCliente, dates.size, foundTel);
     if (window.lucide) window.lucide.createIcons();
 }
 
@@ -271,14 +275,15 @@ function abrirTarjetaPuntosSeleccionado() {
     if (!checked) return showToast('Selecciona al menos un registro');
     const venta = dbVentas.find(v => String(v.id) === String(checked.value));
     if (!venta || !venta.cliente) return showToast('Cliente no encontrado');
-    abrirTarjetaPorCliente(venta.cliente);
+    abrirTarjetaPorCliente(venta.cliente, venta.telefono || '');
 }
 
 function abrirTarjetaPuntosModalRastreo() {
     const cli = (_currentRastreo && _currentRastreo.cliente) ? _currentRastreo.cliente : '';
+    const tel = (_currentRastreo && _currentRastreo.telefono) ? _currentRastreo.telefono : '';
     if (!cli) return showToast('Cliente no disponible');
     if (typeof cerrarModalRastreo === 'function') cerrarModalRastreo();
-    abrirTarjetaPorCliente(cli);
+    abrirTarjetaPorCliente(cli, tel);
 }
 
 function getLoyaltySharePayload() {
@@ -303,35 +308,17 @@ function copiarTextoLoyalty() {
     }
 }
 
-async function compartirTarjetaAppMovil() {
-    const { phoneClean, msg, fileName } = getLoyaltySharePayload();
-    try {
-        const dataUrl = await generateLoyaltyCardDataUrl();
-        const blob = await (await fetch(dataUrl)).blob();
-        const file = new File([blob], fileName, { type: 'image/jpeg' });
-
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({
-                files: [file],
-                title: 'Tarjeta de Puntos Monos Club',
-                text: msg
-            });
-            return;
-        }
-        // Fallback en navegadores de escritorio que no soportan compartir archivos
-        const link = document.createElement('a');
-        link.download = fileName;
-        link.href = dataUrl;
-        link.click();
-        if (phoneClean) {
-            window.open(`https://wa.me/${phoneClean}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
-        } else {
-            showToast('Imagen descargada (compártela en tu WhatsApp).');
-        }
-    } catch (e) {
-        if (e && e.name === 'AbortError') return;
-        console.error('Error compartiendo tarjeta:', e);
-        showToast('No se pudo abrir el menú de compartir; usa Descargar.');
+function compartirTarjetaAppMovil() {
+    const { phoneClean, msg } = getLoyaltySharePayload();
+    if (phoneClean) {
+        const waUrl = `https://wa.me/${phoneClean}?text=${encodeURIComponent(msg)}`;
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(msg).then(() => {
+            showToast('💬 Sin teléfono registrado. Mensaje copiado al portapapeles.');
+        }).catch(() => prompt('Sin teléfono registrado. Copia el mensaje:', msg));
+    } else {
+        prompt('Sin teléfono registrado. Copia el mensaje:', msg);
     }
 }
 
