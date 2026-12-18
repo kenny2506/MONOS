@@ -2123,11 +2123,12 @@ function refrescar() {
     const topTSubEl = document.getElementById('topTSub');
     if (topTSubEl) {
         const ventasLabel = `${ventasMesCount} ${ventasMesCount === 1 ? 'venta' : 'ventas'}`;
+        const ventasHtml = `<strong style="color:#10b981;">${ventasLabel}</strong>`;
         if (q) {
             const totalColor = gananciaTotalFiltrada >= 0 ? '#10b981' : '#fb7185';
-            topTSubEl.innerHTML = `Mes (${ventasLabel}) • Total: <strong style="color:${totalColor};">${formatCOP(gananciaTotalFiltrada)}</strong>`;
+            topTSubEl.innerHTML = `Mes (${ventasHtml}) • Total: <strong style="color:${totalColor};">${formatCOP(gananciaTotalFiltrada)}</strong>`;
         } else {
-            topTSubEl.innerHTML = `Mes actual • <strong>${ventasLabel}</strong>`;
+            topTSubEl.innerHTML = `Mes actual • ${ventasHtml}`;
         }
     }
 
