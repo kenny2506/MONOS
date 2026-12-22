@@ -453,84 +453,90 @@
         }
 
         @media (max-width: 819px) {
+            html, body {
+                overflow-x: hidden;
+            }
             body {
-                padding: 10px 12px;
+                padding: 8px 10px;
                 min-height: 100dvh;
+                align-items: flex-start;
+                padding-top: 12px;
+            }
+            .bg-glow {
+                display: none;
             }
             .login-wrapper {
-                border-radius: 20px;
+                border-radius: 18px;
             }
             .brand-section {
-                padding: 10px 16px;
+                padding: 8px 14px;
             }
             .brand-top,
             .brand-footer,
-            .brand-subtitle {
+            .brand-subtitle,
+            .store-selector-label,
+            .form-header p {
                 display: none;
             }
             .brand-center {
                 margin: 0;
                 flex-direction: row;
                 justify-content: flex-start;
-                gap: 12px;
+                gap: 10px;
                 text-align: left;
             }
             .logo-glow-ring {
-                width: 44px;
-                height: 44px;
+                width: 36px;
+                height: 36px;
                 margin-bottom: 0;
                 flex-shrink: 0;
             }
             .brand-logo-img {
-                max-width: 36px;
-                max-height: 36px;
+                max-width: 30px;
+                max-height: 30px;
             }
             .brand-title {
-                font-size: 17px;
+                font-size: 16px;
                 margin-bottom: 0;
             }
             .form-section {
-                padding: 14px 16px 18px;
-            }
-            .store-selector-label {
-                margin-bottom: 6px;
+                padding: 12px 14px 14px;
             }
             .store-tabs {
-                margin-bottom: 12px;
+                margin-bottom: 10px;
                 padding: 4px;
                 gap: 4px;
             }
             .store-tab-btn {
-                padding: 7px 2px;
+                padding: 6px 2px;
                 font-size: 10px;
             }
             .form-header {
-                margin-bottom: 12px;
+                margin-bottom: 8px;
             }
             .form-header h2 {
-                font-size: 18px;
-            }
-            .form-header p {
-                font-size: 12px;
+                font-size: 17px;
             }
             .field-group {
-                margin-bottom: 12px;
+                margin-bottom: 10px;
             }
             .field-label {
-                margin-bottom: 5px;
+                margin-bottom: 4px;
+                font-size: 10px;
             }
             .form-input {
-                padding: 10px 12px 10px 38px;
-                font-size: 13px;
+                padding: 9px 12px 9px 36px;
+                font-size: 16px;
             }
             .input-icon {
-                left: 12px;
+                left: 11px;
                 width: 16px;
                 height: 16px;
             }
             .btn-login {
-                padding: 12px;
-                margin-top: 4px;
+                padding: 11px;
+                margin-top: 2px;
+                font-size: 14px;
             }
         }
     </style>
