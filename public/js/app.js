@@ -3283,7 +3283,7 @@ function getTrackingInfo(carrier, guia) {
         case 'tcc':
             return { url: `https://tcc.com.co/rastreo/?guia=${enc}`, msg: `🚚 Consultando guía ${g} en TCC...`, hasDirectGuia: true };
         case 'fedex':
-            return { url: `https://www.fedex.com/fedextrack/?trknbr=${enc}&trkqual=2461287000~${enc}~FX`, msg: `🚚 Consultando guía ${g} en FedEx...`, hasDirectGuia: true };
+            return { url: `https://www.fedex.com/fedextrack/?trknbr=${enc}`, msg: `🚚 Consultando guía ${g} en FedEx...`, hasDirectGuia: true };
         case 'google':
         default: {
             const carrierLabel = getCarrierName(c);
