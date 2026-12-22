@@ -232,36 +232,55 @@ function selectChannel(channel) {
     });
 }
 
+function autofillClientFromSales(matches, overwrite = false, skipField = '') {
+    const badge = document.getElementById('frequentClientBadge');
+    if (!Array.isArray(matches) || !matches.length) {
+        if (badge) badge.style.display = 'none';
+        return false;
+    }
+
+    const merged = { cliente: '', telefono: '', cedula: '', email: '', pais: '', ciudad: '', direccion: '' };
+    for (let i = matches.length - 1; i >= 0; i--) {
+        const v = matches[i];
+        Object.keys(merged).forEach(k => {
+            if (!merged[k] && v[k] && String(v[k]).trim()) {
+                merged[k] = String(v[k]).trim();
+            }
+        });
+    }
+    if (merged.pais && typeof homologarPais === 'function') merged.pais = homologarPais(merged.pais);
+    if (merged.ciudad && typeof homologarCiudad === 'function') merged.ciudad = homologarCiudad(merged.ciudad);
+
+    Object.entries(merged).forEach(([campo, val]) => {
+        if (!val || campo === skipField) return;
+        const el = document.getElementById(campo);
+        if (!el) return;
+        const cur = String(el.value || '').trim();
+        if (overwrite || !cur || (campo === 'pais' && cur === 'Colombia')) {
+            el.value = val;
+        }
+    });
+
+    if (badge) {
+        badge.style.display = 'inline-flex';
+        badge.textContent = `✓ Cliente frecuente: ${merged.cliente || 'Detectado'}`;
+    }
+    evaluateShippingTariff(true);
+    return true;
+}
+
 function handlePhoneLookup(rawVal) {
     const digits = String(rawVal || '').replace(/\D/g, '');
     const badge = document.getElementById('frequentClientBadge');
 
     if (digits.length >= 7 && Array.isArray(dbVentas) && dbVentas.length) {
-        const match = dbVentas.slice().reverse().find(v => {
+        const matches = dbVentas.filter(v => {
             const vDig = String(v.telefono || '').replace(/\D/g, '');
             return vDig && (vDig.endsWith(digits) || digits.endsWith(vDig));
         });
 
-        if (match) {
-            const clienteEl = document.getElementById('cliente');
-            const cedulaEl = document.getElementById('cedula');
-            const emailEl = document.getElementById('email');
-            const paisEl = document.getElementById('pais');
-            const ciudadEl = document.getElementById('ciudad');
-            const direccionEl = document.getElementById('direccion');
-
-            if (clienteEl && !clienteEl.value) clienteEl.value = match.cliente || '';
-            if (cedulaEl && !cedulaEl.value) cedulaEl.value = match.cedula || '';
-            if (emailEl && !emailEl.value) emailEl.value = match.email || '';
-            if (paisEl && match.pais) paisEl.value = match.pais;
-            if (ciudadEl && match.ciudad) ciudadEl.value = match.ciudad;
-            if (direccionEl && !direccionEl.value) direccionEl.value = match.direccion || '';
-
-            if (badge) {
-                badge.style.display = 'inline-flex';
-                badge.textContent = `✓ Cliente frecuente: ${match.cliente || 'Detectado'}`;
-            }
-            evaluateShippingTariff(true);
+        if (matches.length) {
+            autofillClientFromSales(matches, true, 'telefono');
             return;
         }
     }
@@ -528,11 +547,16 @@ function getFieldOptions(field) {
     const ventas = Array.isArray(dbVentas) ? dbVentas : [];
     const seen = new Map();
     if (field === 'cliente') {
-        for (const v of ventas) {
+        for (let i = ventas.length - 1; i >= 0; i--) {
+            const v = ventas[i];
             const name = (v.cliente || '').trim();
             if (!name) continue;
             const key = normSinTildes(name);
-            if (!seen.has(key)) seen.set(key, { value: name, meta: [v.telefono, v.ciudad].filter(Boolean).join(' • ') });
+            const cur = seen.get(key);
+            const meta = [v.telefono, v.ciudad].filter(Boolean).join(' • ');
+            if (!cur || (!cur.meta && meta)) {
+                seen.set(key, { value: name, meta: meta || (cur ? cur.meta : '') });
+            }
         }
         return Array.from(seen.values()).sort((a, b) => a.value.localeCompare(b.value));
     }
@@ -588,7 +612,13 @@ function selectFieldOption(field, value) {
     const dd = document.getElementById(`${field}Dropdown`);
     if (input) input.value = value;
     if (dd) dd.style.display = 'none';
-    if (field === 'pais' || field === 'ciudad') evaluateShippingTariff(true);
+    if (field === 'cliente' && !editingId && Array.isArray(dbVentas)) {
+        const target = normSinTildes(value);
+        const matches = dbVentas.filter(v => v.cliente && normSinTildes(v.cliente) === target);
+        if (matches.length) autofillClientFromSales(matches, true, 'cliente');
+    } else if (field === 'pais' || field === 'ciudad') {
+        evaluateShippingTariff(true);
+    }
 }
 
 function openFileDialog(id) {
@@ -2649,19 +2679,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // Auto-fill client details
     const clienteInput = document.getElementById('cliente');
     if (clienteInput) {
-        clienteInput.addEventListener('input', function () {
-            const nombre = this.value.trim().toLowerCase();
-            if (!nombre) return;
-            const clienteExistente = dbVentas.find(v => v.cliente && v.cliente.toLowerCase() === nombre);
-            if (clienteExistente && !editingId) {
-                ['pais', 'ciudad', 'cedula', 'telefono', 'email', 'direccion'].forEach(campo => {
-                    const el = document.getElementById(campo);
-                    if (el && clienteExistente[campo] && !el.value) {
-                        el.value = clienteExistente[campo];
-                    }
-                });
-            }
-        });
+        const tryAutofillByName = function () {
+            const nombre = normSinTildes(this.value);
+            if (!nombre || editingId || !Array.isArray(dbVentas)) return;
+            const matches = dbVentas.filter(v => v.cliente && normSinTildes(v.cliente) === nombre);
+            if (matches.length) autofillClientFromSales(matches, true, 'cliente');
+        };
+        clienteInput.addEventListener('input', tryAutofillByName);
+        clienteInput.addEventListener('change', tryAutofillByName);
         // Inactivity Auto-Logout (15 minutos)
         const INACTIVITY_LIMIT = 15 * 60 * 1000; // 15 minutos en milisegundos
         let inactivityTimer = null;
