@@ -451,6 +451,91 @@
         .btn-login:active {
             transform: translateY(0);
         }
+
+        @media (max-width: 819px) {
+            html, body {
+                overflow-x: hidden;
+            }
+            body {
+                padding: 8px 10px;
+                min-height: 100dvh;
+                align-items: flex-start;
+                padding-top: 12px;
+            }
+            .bg-glow {
+                display: none;
+            }
+            .login-wrapper {
+                border-radius: 18px;
+            }
+            .brand-section {
+                padding: 10px 14px 4px;
+                border-bottom: none;
+                background: transparent;
+            }
+            .brand-top,
+            .brand-footer,
+            .brand-subtitle,
+            .store-selector-label,
+            .form-header {
+                display: none;
+            }
+            .brand-center {
+                margin: 0;
+                flex-direction: row;
+                justify-content: center;
+                gap: 8px;
+                text-align: left;
+            }
+            .logo-glow-ring {
+                width: 32px;
+                height: 32px;
+                margin-bottom: 0;
+                background: transparent;
+                flex-shrink: 0;
+            }
+            .brand-logo-img {
+                max-width: 32px;
+                max-height: 32px;
+            }
+            .brand-title {
+                font-size: 16px;
+                margin-bottom: 0;
+            }
+            .form-section {
+                padding: 6px 14px 14px;
+            }
+            .store-tabs {
+                margin-bottom: 10px;
+                padding: 4px;
+                gap: 4px;
+            }
+            .store-tab-btn {
+                padding: 6px 2px;
+                font-size: 10px;
+            }
+            .field-group {
+                margin-bottom: 10px;
+            }
+            .field-label {
+                margin-bottom: 4px;
+                font-size: 10px;
+            }
+            .form-input {
+                padding: 9px 12px 9px 36px;
+                font-size: 16px;
+            }
+            .input-icon {
+                left: 11px;
+                width: 16px;
+                height: 16px;
+            }
+            .btn-login {
+                padding: 11px;
+                margin-top: 2px;
+                font-size: 14px;
+            }
+        }
     </style>
 </head>
 
